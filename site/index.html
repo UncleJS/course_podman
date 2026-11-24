@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Podman Course</title>
+<script>
+  try { var t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<style>
+  :root, [data-theme="dark"] { --bg: #14161a; --fg: #e6e6e6; --muted: #9aa0a6; --link: #8ab4f8; --card: #1d2026; --border: #30343b; }
+  [data-theme="light"] { --bg: #ffffff; --fg: #1f2328; --muted: #57606a; --link: #0b57d0; --card: #f6f8fa; --border: #d0d7de; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
+  header, main, footer { max-width: 860px; margin: 0 auto; padding: 16px; }
+  header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
+  h1 { font-size: 1.4rem; margin: 0; }
+  a { color: var(--link); }
+  ul { padding-left: 1.2rem; }
+  section { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 16px; margin: 16px 0; }
+  button.theme-toggle { background: var(--card); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  button.theme-toggle:hover { border-color: var(--link); color: var(--fg); }
+  footer { color: var(--muted); border-top: 1px solid var(--border); font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Podman Zero-to-Expert Course</h1>
+  <button class="theme-toggle" type="button" id="theme-toggle">Light / Dark</button>
+</header>
+<main>
+  <section>
+    <h2>Read</h2>
+    <ul>
+      <li><a href="README.md">README</a> · <a href="MODULES.md">Module order</a> · <a href="COURSE_OUTLINE.md">Outline</a></li>
+      <li><a href="modules/">Modules</a> · <a href="cheatsheets/">Cheatsheets</a> · <a href="examples/">Lab files</a></li>
+      <li><a href="ASSESSMENTS.md">Assessments</a> · <a href="GLOSSARY.md">Glossary</a> · <a href="FAQ.md">FAQ</a></li>
+    </ul>
+  </section>
+  <section>
+    <h2>Download</h2>
+    <ul>
+      <li><a href="dist/course_podman.pdf">Whole course (PDF)</a> · <a href="dist/course_podman.md">Whole course (Markdown)</a></li>
+      <li><a href="slides/">Slide decks (ODP)</a></li>
+    </ul>
+  </section>
+  <p>Labs publish host ports 10120-10128; this viewer uses 10129.</p>
+</main>
+<footer>
+  © 2026 UncleJS — Licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>
+</footer>
+<script>
+  document.getElementById("theme-toggle").addEventListener("click", function () {
+    var next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("theme", next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

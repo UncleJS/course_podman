@@ -1,0 +1,11 @@
+# Course viewer pod. Host port 10129 is in the registered range 10120-10129 (see scripts/common.sh).
+[Unit]
+Description=course_podman course viewer pod
+
+[Pod]
+PodName=course-podman
+PublishPort=127.0.0.1:10129:8080
+Label=io.github.unclejs.repo=course_podman
+
+[Install]
+WantedBy=default.target
