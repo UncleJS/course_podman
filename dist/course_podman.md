@@ -1,6 +1,6 @@
 ---
 title: "Podman Zero-to-Expert Course"
-date: "2026-10-03"
+date: "2026-11-24"
 ---
 
 # Front Matter {#book-front-matter}
@@ -22,6 +22,8 @@ This is a course-in-a-repo for taking a learner from zero container knowledge to
 - [Structure](#readme-structure)
 - [Safety](#readme-safety)
 - [Conventions](#readme-conventions)
+- [Ports](#readme-ports)
+- [Course Viewer and Scripts](#readme-course-viewer-and-scripts)
 - [Suggested Pacing](#readme-suggested-pacing)
 - [License](#readme-license)
 
@@ -80,6 +82,58 @@ Cheatsheets (use alongside the modules, and as a post-course reference):
 
 - Secrets are delivered as files mounted at runtime (not environment variables).
 - Production baseline uses rootless Podman + systemd user services (Quadlet-first).
+
+[^ Go to TOC](#readme-table-of-contents)
+
+## Ports {#readme-ports}
+
+This repo owns the host port range **10120-10129** (recorded as `COURSE_PORT_RANGE` in [`scripts/common.sh`](scripts/common.sh)). Every lab and the course viewer stay inside it, so the course does not collide with other services on the same host. Ports inside containers (`80`, `8080`, `3000`, ...) are unchanged.
+
+| Host port | Used by |
+|-----------|---------|
+| `10120` | Default lab port: Modules 02, 06, 07, 08, 09, 12, 13; `examples/kube/webpod.yaml` (Module 10) |
+| `10121` | Second lab port: `examples/quadlet/hello-nginx.container` (Module 11), loopback demo and Pattern A `api` sketch (Module 06), log pod (Module 07), port-conflict fix `svc2` (Module 13) |
+| `10122` | Capstone Adminer `examples/quadlet/cap-adminer.container` (loopback); interface-bind demo (Module 06) |
+| `10123` | `examples/quadlet/autoupdate-nginx.container` (Module 14); multi-port demo (Module 06) |
+| `10124` | `examples/quadlet/webpod.yaml` (Module 10); UDP/TCP demo (Module 06) |
+| `10125` | `hello-go` and `svc-lab` image labs (Module 08) |
+| `10126` | Multi-service stack Adminer, `examples/stack/stack.sh` (Module 09) |
+| `10127` | Pod-on-network demo (Module 06), `generate kube` demo (Module 10), `hello-bun` (Module 08) |
+| `10128` | Local registry (Module 03), second port of the multi-port demo (Module 06) |
+| `10129` | Course viewer pod (`quadlet/course-podman.pod`, `127.0.0.1` only) |
+
+Labs that run at the same time use different ports. A lab's cleanup step frees its ports before a later lab reuses them. Databases are never published.
+
+[^ Go to TOC](#readme-table-of-contents)
+
+## Course Viewer and Scripts {#readme-course-viewer-and-scripts}
+
+The repo ships a small read-only web viewer for the course files: rootless Podman, managed by Quadlet (`quadlet/course-podman.pod` and `quadlet/course-podman-web.container`, image built from the root `Containerfile`). It serves the modules, cheatsheets, lab files, the PDF and the slide decks at `http://127.0.0.1:10129/`. The units have no `[Install]` section, so the viewer runs only when you start it.
+
+```bash
+scripts/install.sh    # check rootless Podman + systemd user session, build the image, install the units, daemon-reload
+scripts/start.sh      # systemctl --user start the pod, print the URL
+scripts/stop.sh       # systemctl --user stop the pod
+scripts/restart.sh    # stop, then start
+scripts/build.sh      # rebuild the image only
+scripts/uninstall.sh  # stop and remove container, pod, image, unused base image
+scripts/uninstall.sh --purge --remove-quadlets  # also volumes (build leftovers) and the installed units
+```
+
+| Script | Does |
+|--------|------|
+| `install.sh` | Checks prerequisites, builds `localhost/course-podman-web:latest`, renders `quadlet/*` into `~/.config/containers/systemd/`, runs `systemctl --user daemon-reload`. |
+| `build.sh` | Builds or rebuilds the viewer image. |
+| `start.sh` | Starts `course-podman-pod.service` and `course-podman-web.service`, prints the URL. |
+| `stop.sh` | Stops both services. |
+| `restart.sh` | Runs `stop.sh`, then `start.sh`. |
+| `uninstall.sh` | Removes everything the viewer needed; `--purge` also removes volumes, `--remove-quadlets` the installed units. Reports leftovers and exits non-zero if any remain. |
+| `build-course-pdf.sh` | Regenerates `dist/course_podman.md` and `.pdf` in containers. |
+| `build-slides.sh` | Regenerates `slides/*.odp` in a container. |
+
+Every script supports `-h`/`--help` and works from any directory. Shared names and ports live in `scripts/common.sh`.
+
+A second, separate instance (for example for testing) gets its own names and ports: `JOB=<slug> PORT_OFFSET=<n> scripts/install.sh` (and the same variables for every other script) suffixes every name with `-<slug>` and adds `<n>` to the published port. `JOB=<slug> scripts/uninstall.sh --purge --remove-quadlets` removes only that instance.
 
 [^ Go to TOC](#readme-table-of-contents)
 
@@ -1333,7 +1387,7 @@ podman inspect sleep1 --format '{{.State.ExitCode}}'  # get last exit code
 | `-it` | Interactive + TTY | `podman run -it docker.io/library/alpine:latest sh` |
 | `-e KEY=VALUE` | Environment variable | Avoid for secrets |
 | `-v name:/path` | Mount named volume | `-v dbdata:/var/lib/mysql` |
-| `-p host:container` | Publish port | `-p 8080:80` |
+| `-p host:container` | Publish port | `-p 10120:80` |
 | `--network <net>` | Join a network | `--network mynet` |
 | `--user <uid[:gid]>` | Run as specific user | `--user 1001:1001` |
 | `--secret <name>` | Mount a Podman secret | `--secret db_password` |
@@ -2003,15 +2057,15 @@ This teaches the full pull -> build -> tag -> push flow without needing a real e
 **Step 1: Start a local registry:**
 
 ```bash
-podman run -d --name registry -p 5000:5000 docker.io/library/registry:2  # start local registry
+podman run -d --name registry -p 10128:5000 docker.io/library/registry:2  # start local registry
 ```
 
 **Step 2: Tag and push to the local registry:**
 
 ```bash
 podman pull docker.io/library/alpine:latest                          # pull base image
-podman tag docker.io/library/alpine:latest localhost:5000/alpine:course  # tag for local registry
-podman push --tls-verify=false localhost:5000/alpine:course          # push to local registry (HTTP, lab only)
+podman tag docker.io/library/alpine:latest localhost:10128/alpine:course  # tag for local registry
+podman push --tls-verify=false localhost:10128/alpine:course          # push to local registry (HTTP, lab only)
 ```
 
 Note: `--tls-verify=false` is acceptable for a local lab registry on loopback. Never use it for production.
@@ -2019,8 +2073,8 @@ Note: `--tls-verify=false` is acceptable for a local lab registry on loopback. N
 **Step 3: Pull from the local registry:**
 
 ```bash
-podman rmi localhost:5000/alpine:course                     # remove local copy
-podman pull --tls-verify=false localhost:5000/alpine:course # pull from local registry
+podman rmi localhost:10128/alpine:course                     # remove local copy
+podman pull --tls-verify=false localhost:10128/alpine:course # pull from local registry
 ```
 
 **Step 4: Cleanup:**
@@ -3445,23 +3499,23 @@ Prefer a high port. This course does not use systemd socket activation for publi
 Syntax: `-p <host-port>:<container-port>`
 
 ```bash
-podman run -d --name web1 -p 8080:80 docker.io/library/nginx:stable  # run a container
-curl -sS http://127.0.0.1:8080/ | head  # verify HTTP endpoint
+podman run -d --name web1 -p 10120:80 docker.io/library/nginx:stable  # run a container
+curl -sS http://127.0.0.1:10120/ | head  # verify HTTP endpoint
 ```
 
 ### 3.2 Bind to a Specific Host Address {#m06-32-bind-to-a-specific-host-address}
 
-By default `-p 8080:80` listens on all host interfaces (`0.0.0.0`).
+By default `-p 10120:80` listens on all host interfaces (`0.0.0.0`).
 To restrict to loopback only:
 
 ```bash
-podman run -d --name web-lo -p 127.0.0.1:8081:80 docker.io/library/nginx:stable  # loopback, different host port from web1
+podman run -d --name web-lo -p 127.0.0.1:10121:80 docker.io/library/nginx:stable  # loopback, different host port from web1
 ```
 
 To listen on a specific network interface IP, use an address this host actually has (`ip -4 -br addr`). Pasta refuses an address that is not on the host.
 
 ```bash
-podman run -d --name web-iface -p <host-address>:8082:80 docker.io/library/nginx:stable  # replace <host-address>
+podman run -d --name web-iface -p <host-address>:10122:80 docker.io/library/nginx:stable  # replace <host-address>
 ```
 
 This is important for security: a backend service should never be published to `0.0.0.0` when it only needs to be reachable by a local proxy.
@@ -3469,13 +3523,13 @@ This is important for security: a backend service should never be published to `
 ### 3.3 Multiple Port Mappings {#m06-33-multiple-port-mappings}
 
 ```bash
-podman run -d --name multi -p 8083:80 -p 8443:443 docker.io/library/nginx:stable  # run a container
+podman run -d --name multi -p 10123:80 -p 10128:443 docker.io/library/nginx:stable  # run a container
 ```
 
 ### 3.4 UDP Port Mapping {#m06-34-udp-port-mapping}
 
 ```bash
-podman run -d --name dns-demo -p 5053:53/udp -p 5053:53/tcp docker.io/library/alpine:latest sleep 600  # run a container
+podman run -d --name dns-demo -p 10124:53/udp -p 10124:53/tcp docker.io/library/alpine:latest sleep 600  # run a container
 ```
 
 ### 3.5 Random Host Port (Ephemeral) {#m06-35-random-host-port-ephemeral}
@@ -3717,7 +3771,7 @@ A container can be a member of more than one network simultaneously. This is the
 
 ```mermaid
 flowchart LR
-    I["Internet"] -->|"port 8080"| FE["frontend<br/>(nginx proxy)<br/>frontend-net only"]
+    I["Internet"] -->|"port 10120"| FE["frontend<br/>(nginx proxy)<br/>frontend-net only"]
     subgraph "frontend-net"
         FE
         APP["app<br/>(API server)<br/>both networks"]
@@ -3982,10 +4036,10 @@ When you upgrade a service, you swap the container and preserve the alias. Nothi
 
 ```bash
 # Bad for an internal API
--p 8080:8080              # listens on all interfaces
+-p 10120:8080              # listens on all interfaces
 
 # Better
--p 127.0.0.1:8080:8080   # loopback only
+-p 127.0.0.1:10120:8080   # loopback only
 ```
 
 ---
@@ -3997,7 +4051,7 @@ When you upgrade a service, you swap the container and preserve the alias. Nothi
 
 Build a realistic, isolated three-tier stack:
 
-- **reverse proxy** (nginx): published to host on 8080, on `frontend-net`
+- **reverse proxy** (nginx): published to host on 10120, on `frontend-net`
 - **app** (alpine with netcat): on `frontend-net` and `app-net`
 - **db** (alpine simulating a database): on `app-net` only, no published port
 
@@ -4029,7 +4083,7 @@ podman network connect frontend-net app  # attach a container to a network
 ### Step 4 — Start the Reverse Proxy {#m06-step-4--start-the-reverse-proxy}
 
 ```bash
-podman run -d --name proxy --network frontend-net -p 127.0.0.1:8080:80 docker.io/library/nginx:stable  # run a container
+podman run -d --name proxy --network frontend-net -p 127.0.0.1:10120:80 docker.io/library/nginx:stable  # run a container
 ```
 
 ### Step 5 — Verify Connectivity {#m06-step-5--verify-connectivity}
@@ -4061,7 +4115,7 @@ podman exec db sh -lc 'wget -qO- --timeout=3 http://example.com 2>&1 || echo "BL
 Host can reach proxy via published port:
 
 ```bash
-curl -sSI http://127.0.0.1:8080/  # verify HTTP endpoint
+curl -sSI http://127.0.0.1:10120/  # verify HTTP endpoint
 ```
 
 ### Step 6 — Cleanup {#m06-step-6--cleanup}
@@ -4083,7 +4137,7 @@ Pods (covered in Module 7) and user-defined networks interact naturally. You can
 ```bash
 podman network create podnet  # create a network
 
-podman pod create --name mypod --network podnet -p 8090:80  # create a pod
+podman pod create --name mypod --network podnet -p 10127:80  # create a pod
 
 podman run -d --pod mypod --name pod-nginx docker.io/library/nginx:stable  # run a container
 
@@ -4278,8 +4332,8 @@ These are **sketches**, not labs. `myapp:latest` is not an image in this course.
 podman network create app
 podman run -d --name db    --network app docker.io/library/alpine:latest sleep infinity  # stand-in; a real Postgres needs a secret file
 podman run -d --name cache --network app docker.io/library/redis:7-alpine
-podman run -d --name api   --network app -p 127.0.0.1:8000:8000 myapp:latest
-podman run -d --name proxy --network app -p 127.0.0.1:8080:80 docker.io/library/nginx:stable
+podman run -d --name api   --network app -p 127.0.0.1:10121:8000 myapp:latest
+podman run -d --name proxy --network app -p 127.0.0.1:10120:80 docker.io/library/nginx:stable
 ```
 
 ### Pattern B — Segmented Networks (Recommended for Production) {#m06-pattern-b--segmented-networks-recommended-for-production}
@@ -4294,7 +4348,7 @@ podman run -d --name cache  --network data-tier   docker.io/library/redis:7-alpi
 podman run -d --name api    --network app-tier    myapp:latest
 podman network connect data-tier api              # api reaches db and cache
 
-podman run -d --name proxy  --network public-tier -p 127.0.0.1:8080:80 docker.io/library/nginx:stable
+podman run -d --name proxy  --network public-tier -p 127.0.0.1:10120:80 docker.io/library/nginx:stable
 podman network connect app-tier proxy             # proxy reaches api
 ```
 
@@ -4345,7 +4399,7 @@ You should be able to answer the following without looking at commands:
 
 5. A container can ping `8.8.8.8` but cannot resolve `example.com`. What is the most likely problem?
 
-6. You check `podman port mycontainer` and it shows port 8080 mapped. But `curl http://127.0.0.1:8080/` fails. Name three things to check next.
+6. You check `podman port mycontainer` and it shows host port 10120 mapped. But `curl http://127.0.0.1:10120/` fails. Name three things to check next.
 
 ---
 
@@ -4429,10 +4483,10 @@ graph TD
         INF -->|"shares net namespace"| SID
         NGX <-->|"communicate via 127.0.0.1"| SID
     end
-    HOST["Host"] -->|"port 8080 -> :80"| INF
+    HOST["Host"] -->|"port 10120 -> :80"| INF
 ```
 
-The key insight: **port publishing is attached to the pod, not to individual containers**. When you publish `-p 8080:80`, that binding lives on the infra container. Any container in the pod that listens on port 80 is reachable at `127.0.0.1:8080` from outside.
+The key insight: **port publishing is attached to the pod, not to individual containers**. When you publish `-p 10120:80`, that binding lives on the infra container. Any container in the pod that listens on port 80 is reachable at `127.0.0.1:10120` from outside.
 
 [^ Go to TOC](#m07-table-of-contents)
 
@@ -4461,7 +4515,7 @@ Every Podman pod contains an **infra container** — a minimal container that do
 Why is this necessary? Linux namespaces are owned by processes. If all containers in a pod shared namespaces directly, the first container to exit would destroy the namespace, killing the network for all other containers. The infra container solves this: it holds the namespace open for the lifetime of the pod, regardless of which application containers start or stop.
 
 ```bash
-podman pod create --name webpod -p 8080:80  # create a pod
+podman pod create --name webpod -p 10120:80  # create a pod
 podman pod ps  # list pods — shows 1 container (the infra container)
 podman ps --pod  # show all containers including the infra container
 ```
@@ -4541,7 +4595,7 @@ Common sidecar examples:
 
 ```bash
 # Create a pod with a published port
-podman pod create --name mypod -p 8080:80  # create a pod
+podman pod create --name mypod -p 10120:80  # create a pod
 
 # Add containers to an existing pod
 podman run -d --pod mypod --name web docker.io/library/nginx:stable  # run a container in a pod
@@ -4574,7 +4628,7 @@ In this lab you will see localhost networking between two containers inside a po
 **Step 1 — Create a pod and publish a port**
 
 ```bash
-podman pod create --name webpod -p 8080:80  # create a pod
+podman pod create --name webpod -p 10120:80  # create a pod
 ```
 
 Confirm the infra container was created:
@@ -4654,7 +4708,7 @@ This lab simulates a real-world pattern: the main app writes logs to a shared vo
 
 ```bash
 podman volume create logvol  # create a shared log volume
-podman pod create --name logpod -p 8081:80  # create the pod
+podman pod create --name logpod -p 10121:80  # create the pod
 ```
 
 **Step 2 — Start the app (nginx writing access logs)**
@@ -4713,7 +4767,7 @@ You can manage a pod with Quadlet using a `.pod` unit. Containers in the pod ref
 # ~/.config/containers/systemd/mypod.pod
 [Pod]
 PodName=mypod
-PublishPort=8080:80
+PublishPort=10120:80
 ```
 
 ```ini
@@ -5041,7 +5095,7 @@ CMD ["/app/server"]
 Publishing is runtime:
 
 ```bash
-podman run -p 8080:8080 localhost/myapp:1  # run a container
+podman run -p 10120:8080 localhost/myapp:1  # run a container
 ```
 
 ---
@@ -5075,13 +5129,13 @@ Build and run:
 
 ```bash
 podman build -t localhost/hello-nginx:1 .  # build an image
-podman run --rm -p 8080:80 localhost/hello-nginx:1  # run a container
+podman run --rm -p 10120:80 localhost/hello-nginx:1  # run a container
 ```
 
 Verify in another terminal:
 
 ```bash
-curl -sS http://127.0.0.1:8080/  # verify HTTP endpoint
+curl -sS http://127.0.0.1:10120/  # verify HTTP endpoint
 ```
 
 Inspect the image:
@@ -5289,8 +5343,8 @@ Build and run:
 
 ```bash
 podman build -t localhost/hello-go:1 examples/build/hello-go  # build an image
-podman run --rm -p 8085:8080 localhost/hello-go:1  # run a container
-curl -sS http://127.0.0.1:8085/  # verify HTTP endpoint
+podman run --rm -p 10125:8080 localhost/hello-go:1  # run a container
+curl -sS http://127.0.0.1:10125/  # verify HTTP endpoint
 ```
 
 Inspect size:
@@ -5635,7 +5689,7 @@ Minimum checks:
 ### 14.1 Smoke Test {#m08-141-smoke-test}
 
 ```bash
-podman run --rm -p 8080:8080 localhost/myapp:1  # run a container
+podman run --rm -p 10120:8080 localhost/myapp:1  # run a container
 ```
 
 ### 14.2 Confirm Effective User {#m08-142-confirm-effective-user}
@@ -5866,13 +5920,13 @@ Build and run:
 
 ```bash
 podman build -t localhost/svc-lab:1 .  # build an image
-podman run --rm -p 8088:8080 localhost/svc-lab:1  # run a container
+podman run --rm -p 10125:8080 localhost/svc-lab:1  # run a container
 ```
 
 Verify:
 
 ```bash
-curl -sS http://127.0.0.1:8088/  # verify HTTP endpoint
+curl -sS http://127.0.0.1:10125/  # verify HTTP endpoint
 ```
 
 Cleanup:
@@ -5984,14 +6038,14 @@ A web application typically needs at least two processes: the application server
 ```mermaid
 graph LR
     subgraph "Host network"
-        H["Browser / curl<br/>host port 8086"]
+        H["Browser / curl<br/>host port 10126"]
     end
     subgraph "stacknet (user-defined bridge)"
         W["stack-web<br/>(Adminer)<br/>port 8080 internal"]
         D["stack-db<br/>(MariaDB)<br/>port 3306 internal<br/>NO host port"]
         V[("dbdata volume<br/>/var/lib/mysql")]
     end
-    H -->|"8086:8080"| W
+    H -->|"10126:8080"| W
     W -->|"DNS: stack-db:3306"| D
     D --- V
 ```
@@ -6034,7 +6088,7 @@ Create network and connect containers:
 ```bash
 podman network create stacknet                     # create isolated bridge network
 podman run -d --name db --network stacknet mydb    # DB on stacknet, no published port
-podman run -d --name app --network stacknet -p 8080:8080 myapp  # app on stacknet, port published
+podman run -d --name app --network stacknet -p 10120:8080 myapp  # app on stacknet, port published
 ```
 
 Inside `app`, the DB is reachable at `db:5432` (or whatever port the DB listens on). No IP addresses needed.
@@ -6060,7 +6114,7 @@ When NOT to use a pod:
 - Containers need strong network isolation from each other.
 
 ```bash
-podman pod create --name mypod -p 8080:8080     # create pod, publish port via infra container
+podman pod create --name mypod -p 10120:8080     # create pod, publish port via infra container
 podman run -d --pod mypod --name app myapp       # app joins pod's network namespace
 podman run -d --pod mypod --name sidecar mysidecar  # sidecar also on 127.0.0.1
 ```
@@ -6097,7 +6151,7 @@ See Module 10 (play kube) for the full lab.
 | Container | Image | Role | Ports |
 |---|---|---|---|
 | `stack-db` | `docker.io/library/mariadb:11` | Database (private) | None published |
-| `stack-web` | `docker.io/library/adminer:4` | Web UI (public) | 8086:8080 |
+| `stack-web` | `docker.io/library/adminer:4` | Web UI (public) | 10126:8080 |
 
 **Step 1: Create infrastructure objects:**
 
@@ -6134,7 +6188,7 @@ Note: `MARIADB_ROOT_PASSWORD_FILE` tells MariaDB to read its password from a fil
 podman run -d \
   --name stack-web \
   --network stacknet \
-  -p 8086:8080 \
+  -p 10126:8080 \
   -e ADMINER_DEFAULT_SERVER="stack-db" \
   docker.io/library/adminer:4  # start Adminer, pointing at stack-db by name
 ```
@@ -6155,7 +6209,7 @@ podman network inspect stacknet  # show network details: both containers should 
 
 ```bash
 podman port stack-db  # should print nothing — no published ports
-podman port stack-web  # should print: 8080/tcp -> 0.0.0.0:8086
+podman port stack-web  # should print: 8080/tcp -> 0.0.0.0:10126
 ```
 
 **Step 8: Verify service discovery (the DB name resolves on stacknet):**
@@ -6168,10 +6222,10 @@ podman run --rm --network stacknet docker.io/library/alpine:latest sh -lc 'nc -w
 
 **Step 9: Access the web UI:**
 
-Open `http://127.0.0.1:8086` in a browser, or:
+Open `http://127.0.0.1:10126` in a browser, or:
 
 ```bash
-curl -fsS http://127.0.0.1:8086/ | head  # Adminer from the host
+curl -fsS http://127.0.0.1:10126/ | head  # Adminer from the host
 ```
 
 **Cleanup:**
@@ -6527,8 +6581,8 @@ podman port webpod-infra  # published ports are on the infra container
 Then test it:
 
 ```bash
-podman run --rm docker.io/library/alpine:latest sh -lc "wget -qO- http://host.containers.internal:8080/ | head -5" 2>/dev/null || \
-  echo "Try: curl http://127.0.0.1:8080/ from the host"
+podman run --rm docker.io/library/alpine:latest sh -lc "wget -qO- http://host.containers.internal:10120/ | head -5" 2>/dev/null || \
+  echo "Try: curl http://127.0.0.1:10120/ from the host"
 ```
 
 **Step 5 — Tear down cleanly**
@@ -6578,7 +6632,7 @@ podman events --filter pod=webpod  # events for this pod
 
 ```bash
 # Create a pod manually
-podman pod create --name demo-pod -p 9090:80  # create a pod to export
+podman pod create --name demo-pod -p 10127:80  # create a pod to export
 podman run -d --pod demo-pod --name demo-nginx docker.io/library/nginx:stable  # add nginx
 
 # Export it to YAML
@@ -6633,7 +6687,7 @@ systemctl --user start webpod.service  # start the YAML-defined pod
 systemctl --user status webpod.service  # show status
 ```
 
-> **Note:** `examples/quadlet/webpod.yaml` publishes on host port **8084**, not 8080 like `examples/kube/webpod.yaml` from the earlier lab — intentionally, so you can run both versions side by side without a port conflict.
+> **Note:** `examples/quadlet/webpod.yaml` publishes on host port **10124**, not 10120 like `examples/kube/webpod.yaml` from the earlier lab — intentionally, so you can run both versions side by side without a port conflict.
 
 Verify:
 
@@ -6952,7 +7006,7 @@ Requires=labnet-network.service
 # The image to run (pin by digest in production):
 Image=docker.io/library/nginx:stable
 # Port mapping (host:container):
-PublishPort=8081:80
+PublishPort=10121:80
 # Named network defined in labnet.network:
 Network=labnet.network
 # Named volume defined in labdata.volume:
@@ -7081,10 +7135,10 @@ systemctl --user start hello-nginx.service                                     #
 systemctl --user status hello-nginx.service                                    # show status
 ```
 
-**Verify HTTP response** from the host. The unit publishes `8081:80`. `nginx:stable` has no `wget`.
+**Verify HTTP response** from the host. The unit publishes `10121:80`. `nginx:stable` has no `wget`.
 
 ```bash
-curl -fsS http://127.0.0.1:8081/ | head  # verify nginx responds
+curl -fsS http://127.0.0.1:10121/ | head  # verify nginx responds
 podman port systemd-hello-nginx          # show published ports
 ```
 
@@ -8099,7 +8153,7 @@ podman run --rm --read-only \
 3) Run nginx with read-only root and appropriate tmpfs mounts:
 
 ```bash
-podman run --rm -p 8080:80 \
+podman run --rm -p 10120:80 \
   --read-only \
   --tmpfs /var/cache/nginx \
   --tmpfs /var/run \
@@ -8112,7 +8166,7 @@ If it fails, read the error message — it is a map of which paths nginx needs t
 4) Combine everything:
 
 ```bash
-podman run --rm -p 8080:80 \
+podman run --rm -p 10120:80 \
   --read-only \
   --cap-drop=ALL \
   --cap-add=NET_BIND_SERVICE \
@@ -9005,16 +9059,16 @@ Do these deliberately. Running scenarios on purpose makes you significantly fast
 ### Drill 1 — Port Conflict {#m13-drill-1--port-conflict}
 
 ```bash
-# Start a service on 8080
-podman run -d --name svc1 -p 8080:80 docker.io/library/nginx:stable  # start first service
+# Start a service on 10120
+podman run -d --name svc1 -p 10120:80 docker.io/library/nginx:stable  # start first service
 
 # Try to start a second on the same port. The client fails before a container named svc2 exists.
-podman run -d --name svc2 -p 8080:80 docker.io/library/nginx:stable
+podman run -d --name svc2 -p 10120:80 docker.io/library/nginx:stable
 
 # Read the podman run error above. podman logs svc2 has nothing to show.
 
 # Fix: change port
-podman run -d --name svc2 -p 8081:80 docker.io/library/nginx:stable  # use different port
+podman run -d --name svc2 -p 10121:80 docker.io/library/nginx:stable  # use different port
 
 # Cleanup
 podman rm -f svc1 svc2  # cleanup
@@ -9698,13 +9752,13 @@ flowchart TD
         end
         subgraph "capnet (--internal bridge)"
             DB["MariaDB<br/>alias: db<br/>no host port"]
-            UI["Adminer<br/>port 127.0.0.1:8082:8080"]
+            UI["Adminer<br/>port 127.0.0.1:10122:8080"]
         end
         SEC["Podman Secret<br/>mariadb_root_password"]
         VOL["Volume: mariadb_data"]
         BVOL["Volume: cap_backups"]
     end
-    BROWSER["Browser<br/>http://127.0.0.1:8082/"] -->|"port 8082"| UI
+    BROWSER["Browser<br/>http://127.0.0.1:10122/"] -->|"port 10122"| UI
     UI -->|"SQL via DNS alias 'db'"| DB
     DB --- VOL
     SEC -->|"mounted as file<br/>/run/secrets/..."| DB
@@ -9795,7 +9849,7 @@ systemctl --user status cap-mariadb.service  # DB status
 systemctl --user status cap-adminer.service  # UI status
 ```
 
-Adminer should be available at `http://127.0.0.1:8082/`
+Adminer should be available at `http://127.0.0.1:10122/`
 
 Verify DB has **no published host ports**:
 
@@ -10134,7 +10188,7 @@ Keep this as a living document for your stack. A runbook that is never tested is
 
 | Operation | Commands | Validation |
 |-----------|----------|------------|
-| **First deploy** | Copy units, `systemctl --user daemon-reload`, `systemctl --user start` | `systemctl --user status`, `curl 127.0.0.1:8082` |
+| **First deploy** | Copy units, `systemctl --user daemon-reload`, `systemctl --user start` | `systemctl --user status`, `curl 127.0.0.1:10122` |
 | **After reboot** | Automatic (linger + `WantedBy=default.target`) | `systemctl --user status`, check data |
 | **Tail logs** | `journalctl --user -fu cap-mariadb.service` | — |
 | **Manual backup** | `systemctl --user start cap-backup.service` | `ls` in `cap_backups` volume |
@@ -10667,10 +10721,10 @@ podman builder prune        # remove build cache (if supported)
 ## Port Publishing {#cs-podman-cli-port-publishing}
 
 ```bash
-podman run -d -p 8080:80 <image>                  # all interfaces
-podman run -d -p 127.0.0.1:8080:80 <image>        # loopback only
-podman run -d -p 8080:80 -p 8443:443 <image>      # multiple ports
-podman run -d -p 5053:53/udp <image>              # UDP port
+podman run -d -p 10120:80 <image>                 # all interfaces
+podman run -d -p 127.0.0.1:10120:80 <image>       # loopback only
+podman run -d -p 10120:80 -p 10128:443 <image>    # multiple ports
+podman run -d -p 10124:53/udp <image>             # UDP port
 podman run -d -p 80 <image>                       # random host port
 podman port <name>                                # show active port mappings
 podman inspect <name> --format '{{json .NetworkSettings.Ports}}'  # show raw port mapping JSON
@@ -10727,7 +10781,7 @@ podman volume inspect <vol>  # inspect a volume
 ## Pods {#cs-podman-cli-pods}
 
 ```bash
-podman pod create --name <pod> -p 8080:80  # create a pod
+podman pod create --name <pod> -p 10120:80  # create a pod
 podman pod ps  # list pods
 podman pod rm -f <pod>                               # stop and remove pod + containers
 ```
@@ -10826,7 +10880,7 @@ systemctl --user daemon-reload
 | Key | Meaning |
 |---|---|
 | `Image=` | image reference; pin with `@sha256:<hex>` |
-| `PublishPort=` | `-p`; use `127.0.0.1:8080:80` for loopback |
+| `PublishPort=` | `-p`; use `127.0.0.1:10120:80` for loopback |
 | `Network=` | join a `.network` unit |
 | `Volume=` | mount a `.volume` unit or a named volume |
 | `Secret=` | file mount at `/run/secrets/<name>` (not an env var) |
@@ -10941,7 +10995,7 @@ podman run \
   <image>
 ```
 
-Add `--cap-add=NET_BIND_SERVICE` only when the process binds a port below 1024. Publishing `-p 8080:80` still means the process inside binds port 80.
+Add `--cap-add=NET_BIND_SERVICE` only when the process binds a port below 1024. Publishing `-p 10120:80` still means the process inside binds port 80.
 
 [^ Go to TOC](#cs-security-table-of-contents)
 
@@ -11218,7 +11272,7 @@ Rootless users typically cannot bind ports below 1024.
 
 Fix options:
 
-- Use a high port (recommended for labs): `-p 8080:80`
+- Use a high port (recommended for labs): `-p 10120:80`
 - If you own the system, lower the unprivileged port start:
 
 ```bash
@@ -11264,7 +11318,7 @@ Some Podman configs treat an HTTP registry as insecure and require explicit conf
 For the learning lab only:
 
 ```bash
-podman push --tls-verify=false localhost:5000/alpine:course  # push an image to a registry
+podman push --tls-verify=false localhost:10128/alpine:course  # push an image to a registry
 ```
 
 See: `modules/03-images-registries.md`
