@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# Copyright (C) 2026 UncleJS
 # Start the course viewer pod and print its URL.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+cd "$ROOT_DIR"
 
 usage() {
   cat <<TXT

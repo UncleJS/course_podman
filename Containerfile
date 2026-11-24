@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# Copyright (C) 2026 UncleJS
 # Course viewer: serves the course files read-only over HTTP on port 8080 inside the pod.
 FROM docker.io/nginxinc/nginx-unprivileged:stable-alpine
 LABEL io.github.unclejs.repo=course_podman \

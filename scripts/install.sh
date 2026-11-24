@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# Copyright (C) 2026 UncleJS
 # Check prerequisites, build the image, install the Quadlet units for the course viewer.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+cd "$ROOT_DIR"
 
 usage() {
   cat <<TXT

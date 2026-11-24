@@ -84,7 +84,7 @@ This repo owns the host port range **10120-10129** (recorded as `COURSE_PORT_RAN
 | Host port | Used by |
 |-----------|---------|
 | `10120` | Default lab port: Modules 02, 06, 07, 08, 09, 12, 13; `examples/kube/webpod.yaml` (Module 10) |
-| `10121` | Second lab port: `examples/quadlet/hello-nginx.container` (Module 11), loopback demo (Module 06), log pod (Module 07) |
+| `10121` | Second lab port: `examples/quadlet/hello-nginx.container` (Module 11), loopback demo and Pattern A `api` sketch (Module 06), log pod (Module 07), port-conflict fix `svc2` (Module 13) |
 | `10122` | Capstone Adminer `examples/quadlet/cap-adminer.container` (loopback); interface-bind demo (Module 06) |
 | `10123` | `examples/quadlet/autoupdate-nginx.container` (Module 14); multi-port demo (Module 06) |
 | `10124` | `examples/quadlet/webpod.yaml` (Module 10); UDP/TCP demo (Module 06) |
@@ -100,7 +100,7 @@ Labs that run at the same time use different ports. A lab's cleanup step frees i
 
 ## Course Viewer and Scripts
 
-The repo ships a small read-only web viewer for the course files: rootless Podman, managed by Quadlet (`quadlet/course-podman.pod` and `quadlet/course-podman-web.container`, image built from the root `Containerfile`). It serves the modules, cheatsheets, lab files, the PDF and the slide decks at `http://127.0.0.1:10129/`.
+The repo ships a small read-only web viewer for the course files: rootless Podman, managed by Quadlet (`quadlet/course-podman.pod` and `quadlet/course-podman-web.container`, image built from the root `Containerfile`). It serves the modules, cheatsheets, lab files, the PDF and the slide decks at `http://127.0.0.1:10129/`. The units have no `[Install]` section, so the viewer runs only when you start it.
 
 ```bash
 scripts/install.sh    # check rootless Podman + systemd user session, build the image, install the units, daemon-reload

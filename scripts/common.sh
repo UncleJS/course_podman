@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# Copyright (C) 2026 UncleJS
 # Shared names and ports for the course_podman lifecycle scripts. Source it, don't run it.
 #
 # Host ports: this repo owns the registered range 10120-10129 (00_repoMan registry).
@@ -19,8 +21,8 @@ if [[ -n "$JOB" && ! "$JOB" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
   echo "JOB must be lowercase letters, digits and dashes: '$JOB'" >&2
   exit 2
 fi
-if [[ ! "$PORT_OFFSET" =~ ^[0-9]+$ ]]; then
-  echo "PORT_OFFSET must be a non-negative integer: '$PORT_OFFSET'" >&2
+if [[ ! "$PORT_OFFSET" =~ ^(0|[1-9][0-9]{0,4})$ ]]; then
+  echo "PORT_OFFSET must be a non-negative integer without leading zeros: '$PORT_OFFSET'" >&2
   exit 2
 fi
 SUFFIX=${JOB:+-$JOB}
@@ -38,6 +40,10 @@ REPO_LABEL=io.github.unclejs.repo=course_podman
 WEB_BIND=127.0.0.1
 WEB_PORT_BASE=10129
 WEB_PORT=$((WEB_PORT_BASE + PORT_OFFSET))
+if (( WEB_PORT > 65535 )); then
+  echo "PORT_OFFSET=$PORT_OFFSET pushes the viewer port past 65535" >&2
+  exit 2
+fi
 WEB_CONTAINER_PORT=8080
 
 UNIT_SRC_DIR=$ROOT_DIR/quadlet

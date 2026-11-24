@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# Copyright (C) 2026 UncleJS
 # Stop the course viewer and remove everything this repo created to build and run it.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+cd "$ROOT_DIR"
 
 usage() {
   cat <<TXT
@@ -51,8 +54,12 @@ else
 fi
 
 if (( purge )); then
-  [[ -z "$JOB" ]] && podman volume rm -f "${BUILD_VOLUMES[@]}" >/dev/null 2>&1 || true
-  echo "Purged volumes (the viewer has none)"
+  if [[ -z "$JOB" ]]; then
+    podman volume rm -f --ignore "${BUILD_VOLUMES[@]}" >/dev/null
+    echo "Purged build staging volumes (the viewer has no volumes)"
+  else
+    echo "Nothing to purge: a job instance has no volumes"
+  fi
 else
   echo "Kept volumes (none defined for the viewer; use --purge for build leftovers)"
 fi
@@ -62,7 +69,7 @@ if (( remove_quadlets )); then
   systemctl --user daemon-reload
   echo "Removed Quadlet units from $UNIT_DIR"
 else
-  echo "Kept Quadlet units in $UNIT_DIR (use --remove-quadlets)"
+  echo "Kept Quadlet units in $UNIT_DIR (they do not autostart; use --remove-quadlets to remove them)"
 fi
 
 # Leftover check, filtered to this instance's exact names (the viewer creates no network, secret or volume).
@@ -77,6 +84,9 @@ if (( purge )); then
   if [[ -z "$JOB" ]]; then
     for v in "${BUILD_VOLUMES[@]}"; do podman volume exists "$v" && left+=("volume $v"); done
   fi
+fi
+if [[ -z "$JOB" ]]; then
+  for c in "${BUILD_CONTAINERS[@]}"; do podman container exists "$c" && left+=("container $c"); done
 fi
 if (( remove_quadlets )); then
   for src in "${SRC_UNITS[@]}"; do

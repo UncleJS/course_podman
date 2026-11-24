@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# Copyright (C) 2026 UncleJS
 # Static web server for the course files (modules, cheatsheets, examples, dist PDF, slides).
 [Unit]
 Description=course_podman course viewer (nginx)
@@ -15,6 +17,3 @@ NoNewPrivileges=true
 
 [Service]
 Restart=on-failure
-
-[Install]
-WantedBy=default.target
