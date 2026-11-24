@@ -75,7 +75,7 @@ systemctl --user daemon-reload
 | Key | Meaning |
 |---|---|
 | `Image=` | image reference; pin with `@sha256:<hex>` |
-| `PublishPort=` | `-p`; use `127.0.0.1:8080:80` for loopback |
+| `PublishPort=` | `-p`; use `127.0.0.1:10120:80` for loopback |
 | `Network=` | join a `.network` unit |
 | `Volume=` | mount a `.volume` unit or a named volume |
 | `Secret=` | file mount at `/run/secrets/<name>` (not an env var) |

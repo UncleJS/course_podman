@@ -96,13 +96,13 @@ flowchart TD
         end
         subgraph "capnet (--internal bridge)"
             DB["MariaDB<br/>alias: db<br/>no host port"]
-            UI["Adminer<br/>port 127.0.0.1:8082:8080"]
+            UI["Adminer<br/>port 127.0.0.1:10122:8080"]
         end
         SEC["Podman Secret<br/>mariadb_root_password"]
         VOL["Volume: mariadb_data"]
         BVOL["Volume: cap_backups"]
     end
-    BROWSER["Browser<br/>http://127.0.0.1:8082/"] -->|"port 8082"| UI
+    BROWSER["Browser<br/>http://127.0.0.1:10122/"] -->|"port 10122"| UI
     UI -->|"SQL via DNS alias 'db'"| DB
     DB --- VOL
     SEC -->|"mounted as file<br/>/run/secrets/..."| DB
@@ -193,7 +193,7 @@ systemctl --user status cap-mariadb.service  # DB status
 systemctl --user status cap-adminer.service  # UI status
 ```
 
-Adminer should be available at `http://127.0.0.1:8082/`
+Adminer should be available at `http://127.0.0.1:10122/`
 
 Verify DB has **no published host ports**:
 
@@ -532,7 +532,7 @@ Keep this as a living document for your stack. A runbook that is never tested is
 
 | Operation | Commands | Validation |
 |-----------|----------|------------|
-| **First deploy** | Copy units, `systemctl --user daemon-reload`, `systemctl --user start` | `systemctl --user status`, `curl 127.0.0.1:8082` |
+| **First deploy** | Copy units, `systemctl --user daemon-reload`, `systemctl --user start` | `systemctl --user status`, `curl 127.0.0.1:10122` |
 | **After reboot** | Automatic (linger + `WantedBy=default.target`) | `systemctl --user status`, check data |
 | **Tail logs** | `journalctl --user -fu cap-mariadb.service` | — |
 | **Manual backup** | `systemctl --user start cap-backup.service` | `ls` in `cap_backups` volume |

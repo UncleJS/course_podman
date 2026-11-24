@@ -645,9 +645,9 @@ SLIDES = [
         "type": "content",
         "title": "Port Publishing Patterns",
         "bullets": [
-            "-p 8080:80              all interfaces (0.0.0.0) — default",
-            "-p 127.0.0.1:8080:80   loopback only — safer for internal services",
-            "-p 8080:80 -p 8443:443  multiple ports",
+            "-p 10120:80             all interfaces (0.0.0.0) — default",
+            "-p 127.0.0.1:10120:80   loopback only — safer for internal services",
+            "-p 10120:80 -p 10128:443 multiple ports",
             "-p 80                   random host port (ephemeral)",
             "podman port <name>      see what is published",
         ],
@@ -790,7 +790,7 @@ SLIDES = [
         "type": "lab",
         "title": "Lab 07: Pod with Debug Sidecar",
         "bullets": [
-            "podman pod create --name webpod -p 8080:80",
+            "podman pod create --name webpod -p 10120:80",
             "podman run -d --pod webpod --name nginx docker.io/library/nginx:stable",
             "podman run -it --rm --pod webpod docker.io/library/alpine:latest sh",
             "  Inside sidecar: wget -qO- http://127.0.0.1:80/ | head",
@@ -1100,7 +1100,7 @@ SLIDES = [
         "bullets": [
             "[Unit]      Description=My App",
             "[Container] Image=docker.io/library/nginx:stable",
-            "[Container] PublishPort=8081:80   (hello-nginx.container)",
+            "[Container] PublishPort=10121:80   (hello-nginx.container)",
             "[Service]   Restart=always   (lab units stay up after a clean exit)",
             "[Install]   WantedBy=default.target   (not systemctl enable)",
         ],
@@ -1123,7 +1123,7 @@ SLIDES = [
             "cp examples/quadlet/hello-nginx.container ~/.config/containers/systemd/",
             "systemctl --user daemon-reload",
             "systemctl --user start hello-nginx.service",
-            "curl http://127.0.0.1:8081/   ->  nginx welcome page",
+            "curl http://127.0.0.1:10121/   ->  nginx welcome page",
             "journalctl --user -u hello-nginx.service -n 20 --no-pager",
         ],
         "notes": (
@@ -1306,7 +1306,7 @@ SLIDES = [
         "title": "Lab 12: Read-Only + Dropped Caps",
         "bullets": [
             "podman run --rm --cap-drop=ALL docker.io/library/alpine:latest id",
-            "podman run --rm -p 8080:80 --read-only --cap-drop=ALL --cap-add=NET_BIND_SERVICE \\",
+            "podman run --rm -p 10120:80 --read-only --cap-drop=ALL --cap-add=NET_BIND_SERVICE \\",
             "  --security-opt no-new-privileges --tmpfs /var/cache/nginx --tmpfs /var/run --tmpfs /tmp \\",
             "  docker.io/library/nginx:stable",
             "Goal: nginx still binds container port 80 with those restrictions",
@@ -1388,7 +1388,7 @@ SLIDES = [
         "type": "lab",
         "title": "Lab 13: Failure Drills",
         "bullets": [
-            "1.  Port conflict: two services on 8080 -> change the host port",
+            "1.  Port conflict: two services on 10120 -> change the host port",
             "2.  Bad command: /bin/nonexistent exits 127 -> inspect the command, no rebuild",
             "3.  DNS failure: wrong network -> user-defined network",
             "4.  Permission denied on a volume -> podman unshare or :Z",
@@ -1488,7 +1488,7 @@ SLIDES = [
         "type": "content",
         "title": "Capstone: What You Will Build",
         "bullets": [
-            "MariaDB (private) + Adminer on 127.0.0.1:8082 only",
+            "MariaDB (private) + Adminer on 127.0.0.1:10122 only",
             "Private network (capnet) — DB cannot reach internet (--internal)",
             "Named volumes for data and backups",
             "Podman secrets for the DB root password",
@@ -1500,7 +1500,7 @@ SLIDES = [
             "The Adminer web UI gives a visual way to verify DB state. "
             "Architecture: capnet (--internal) -> only cap-mariadb and cap-adminer attached "
             "-> DB cannot reach internet, admin UI reaches DB via DNS name 'db' "
-            "-> Adminer publishes 127.0.0.1:8082:8080 only "
+            "-> Adminer publishes 127.0.0.1:10122:8080 only "
             "-> passwords live in Podman secrets referenced by name in .container units."
         ),
     },
@@ -1533,7 +1533,7 @@ SLIDES = [
         "title": "Capstone Lab Steps",
         "bullets": [
             "1.  Create secret, install units, enable linger, daemon-reload, start",
-            "2.  Verify: Adminer at :8082, DB has NO published ports",
+            "2.  Verify: Adminer at :10122, DB has NO published ports",
             "3.  Insert test data (CREATE TABLE cap.t1, INSERT 1)",
             "4.  Backup -> DROP database -> Restore -> verify data is back",
             "5.  Upgrade by digest -> verify -> rollback to previous digest -> verify",

@@ -161,7 +161,7 @@ Requires=labnet-network.service
 # The image to run (pin by digest in production):
 Image=docker.io/library/nginx:stable
 # Port mapping (host:container):
-PublishPort=8081:80
+PublishPort=10121:80
 # Named network defined in labnet.network:
 Network=labnet.network
 # Named volume defined in labdata.volume:
@@ -290,10 +290,10 @@ systemctl --user start hello-nginx.service                                     #
 systemctl --user status hello-nginx.service                                    # show status
 ```
 
-**Verify HTTP response** from the host. The unit publishes `8081:80`. `nginx:stable` has no `wget`.
+**Verify HTTP response** from the host. The unit publishes `10121:80`. `nginx:stable` has no `wget`.
 
 ```bash
-curl -fsS http://127.0.0.1:8081/ | head  # verify nginx responds
+curl -fsS http://127.0.0.1:10121/ | head  # verify nginx responds
 podman port systemd-hello-nginx          # show published ports
 ```
 

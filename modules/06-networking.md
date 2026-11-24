@@ -189,23 +189,23 @@ Prefer a high port. This course does not use systemd socket activation for publi
 Syntax: `-p <host-port>:<container-port>`
 
 ```bash
-podman run -d --name web1 -p 8080:80 docker.io/library/nginx:stable  # run a container
-curl -sS http://127.0.0.1:8080/ | head  # verify HTTP endpoint
+podman run -d --name web1 -p 10120:80 docker.io/library/nginx:stable  # run a container
+curl -sS http://127.0.0.1:10120/ | head  # verify HTTP endpoint
 ```
 
 ### 3.2 Bind to a Specific Host Address
 
-By default `-p 8080:80` listens on all host interfaces (`0.0.0.0`).
+By default `-p 10120:80` listens on all host interfaces (`0.0.0.0`).
 To restrict to loopback only:
 
 ```bash
-podman run -d --name web-lo -p 127.0.0.1:8081:80 docker.io/library/nginx:stable  # loopback, different host port from web1
+podman run -d --name web-lo -p 127.0.0.1:10121:80 docker.io/library/nginx:stable  # loopback, different host port from web1
 ```
 
 To listen on a specific network interface IP, use an address this host actually has (`ip -4 -br addr`). Pasta refuses an address that is not on the host.
 
 ```bash
-podman run -d --name web-iface -p <host-address>:8082:80 docker.io/library/nginx:stable  # replace <host-address>
+podman run -d --name web-iface -p <host-address>:10122:80 docker.io/library/nginx:stable  # replace <host-address>
 ```
 
 This is important for security: a backend service should never be published to `0.0.0.0` when it only needs to be reachable by a local proxy.
@@ -213,13 +213,13 @@ This is important for security: a backend service should never be published to `
 ### 3.3 Multiple Port Mappings
 
 ```bash
-podman run -d --name multi -p 8083:80 -p 8443:443 docker.io/library/nginx:stable  # run a container
+podman run -d --name multi -p 10123:80 -p 10128:443 docker.io/library/nginx:stable  # run a container
 ```
 
 ### 3.4 UDP Port Mapping
 
 ```bash
-podman run -d --name dns-demo -p 5053:53/udp -p 5053:53/tcp docker.io/library/alpine:latest sleep 600  # run a container
+podman run -d --name dns-demo -p 10124:53/udp -p 10124:53/tcp docker.io/library/alpine:latest sleep 600  # run a container
 ```
 
 ### 3.5 Random Host Port (Ephemeral)
@@ -461,7 +461,7 @@ A container can be a member of more than one network simultaneously. This is the
 
 ```mermaid
 flowchart LR
-    I["Internet"] -->|"port 8080"| FE["frontend<br/>(nginx proxy)<br/>frontend-net only"]
+    I["Internet"] -->|"port 10120"| FE["frontend<br/>(nginx proxy)<br/>frontend-net only"]
     subgraph "frontend-net"
         FE
         APP["app<br/>(API server)<br/>both networks"]
@@ -726,10 +726,10 @@ When you upgrade a service, you swap the container and preserve the alias. Nothi
 
 ```bash
 # Bad for an internal API
--p 8080:8080              # listens on all interfaces
+-p 10120:8080              # listens on all interfaces
 
 # Better
--p 127.0.0.1:8080:8080   # loopback only
+-p 127.0.0.1:10120:8080   # loopback only
 ```
 
 ---
@@ -741,7 +741,7 @@ When you upgrade a service, you swap the container and preserve the alias. Nothi
 
 Build a realistic, isolated three-tier stack:
 
-- **reverse proxy** (nginx): published to host on 8080, on `frontend-net`
+- **reverse proxy** (nginx): published to host on 10120, on `frontend-net`
 - **app** (alpine with netcat): on `frontend-net` and `app-net`
 - **db** (alpine simulating a database): on `app-net` only, no published port
 
@@ -773,7 +773,7 @@ podman network connect frontend-net app  # attach a container to a network
 ### Step 4 — Start the Reverse Proxy
 
 ```bash
-podman run -d --name proxy --network frontend-net -p 127.0.0.1:8080:80 docker.io/library/nginx:stable  # run a container
+podman run -d --name proxy --network frontend-net -p 127.0.0.1:10120:80 docker.io/library/nginx:stable  # run a container
 ```
 
 ### Step 5 — Verify Connectivity
@@ -805,7 +805,7 @@ podman exec db sh -lc 'wget -qO- --timeout=3 http://example.com 2>&1 || echo "BL
 Host can reach proxy via published port:
 
 ```bash
-curl -sSI http://127.0.0.1:8080/  # verify HTTP endpoint
+curl -sSI http://127.0.0.1:10120/  # verify HTTP endpoint
 ```
 
 ### Step 6 — Cleanup
@@ -827,7 +827,7 @@ Pods (covered in Module 7) and user-defined networks interact naturally. You can
 ```bash
 podman network create podnet  # create a network
 
-podman pod create --name mypod --network podnet -p 8090:80  # create a pod
+podman pod create --name mypod --network podnet -p 10127:80  # create a pod
 
 podman run -d --pod mypod --name pod-nginx docker.io/library/nginx:stable  # run a container
 
@@ -1022,8 +1022,8 @@ These are **sketches**, not labs. `myapp:latest` is not an image in this course.
 podman network create app
 podman run -d --name db    --network app docker.io/library/alpine:latest sleep infinity  # stand-in; a real Postgres needs a secret file
 podman run -d --name cache --network app docker.io/library/redis:7-alpine
-podman run -d --name api   --network app -p 127.0.0.1:8000:8000 myapp:latest
-podman run -d --name proxy --network app -p 127.0.0.1:8080:80 docker.io/library/nginx:stable
+podman run -d --name api   --network app -p 127.0.0.1:10121:8000 myapp:latest
+podman run -d --name proxy --network app -p 127.0.0.1:10120:80 docker.io/library/nginx:stable
 ```
 
 ### Pattern B — Segmented Networks (Recommended for Production)
@@ -1038,7 +1038,7 @@ podman run -d --name cache  --network data-tier   docker.io/library/redis:7-alpi
 podman run -d --name api    --network app-tier    myapp:latest
 podman network connect data-tier api              # api reaches db and cache
 
-podman run -d --name proxy  --network public-tier -p 127.0.0.1:8080:80 docker.io/library/nginx:stable
+podman run -d --name proxy  --network public-tier -p 127.0.0.1:10120:80 docker.io/library/nginx:stable
 podman network connect app-tier proxy             # proxy reaches api
 ```
 
@@ -1089,7 +1089,7 @@ You should be able to answer the following without looking at commands:
 
 5. A container can ping `8.8.8.8` but cannot resolve `example.com`. What is the most likely problem?
 
-6. You check `podman port mycontainer` and it shows port 8080 mapped. But `curl http://127.0.0.1:8080/` fails. Name three things to check next.
+6. You check `podman port mycontainer` and it shows host port 10120 mapped. But `curl http://127.0.0.1:10120/` fails. Name three things to check next.
 
 ---
 

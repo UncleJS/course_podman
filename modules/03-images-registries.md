@@ -336,15 +336,15 @@ This teaches the full pull → build → tag → push flow without needing a rea
 **Step 1: Start a local registry:**
 
 ```bash
-podman run -d --name registry -p 5000:5000 docker.io/library/registry:2  # start local registry
+podman run -d --name registry -p 10128:5000 docker.io/library/registry:2  # start local registry
 ```
 
 **Step 2: Tag and push to the local registry:**
 
 ```bash
 podman pull docker.io/library/alpine:latest                          # pull base image
-podman tag docker.io/library/alpine:latest localhost:5000/alpine:course  # tag for local registry
-podman push --tls-verify=false localhost:5000/alpine:course          # push to local registry (HTTP, lab only)
+podman tag docker.io/library/alpine:latest localhost:10128/alpine:course  # tag for local registry
+podman push --tls-verify=false localhost:10128/alpine:course          # push to local registry (HTTP, lab only)
 ```
 
 Note: `--tls-verify=false` is acceptable for a local lab registry on loopback. Never use it for production.
@@ -352,8 +352,8 @@ Note: `--tls-verify=false` is acceptable for a local lab registry on loopback. N
 **Step 3: Pull from the local registry:**
 
 ```bash
-podman rmi localhost:5000/alpine:course                     # remove local copy
-podman pull --tls-verify=false localhost:5000/alpine:course # pull from local registry
+podman rmi localhost:10128/alpine:course                     # remove local copy
+podman pull --tls-verify=false localhost:10128/alpine:course # pull from local registry
 ```
 
 **Step 4: Cleanup:**

@@ -3,7 +3,7 @@ Description=Nginx with registry auto-update (course)
 
 [Container]
 Image=docker.io/library/nginx:stable
-PublishPort=8083:80
+PublishPort=10123:80
 AutoUpdate=registry
 # Official nginx has no curl. bash /dev/tcp is in that image.
 # HealthCmd is passed to sh -c; do not prefix CMD-SHELL.

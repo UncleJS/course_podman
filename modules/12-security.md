@@ -279,7 +279,7 @@ podman run --rm --read-only \
 3) Run nginx with read-only root and appropriate tmpfs mounts:
 
 ```bash
-podman run --rm -p 8080:80 \
+podman run --rm -p 10120:80 \
   --read-only \
   --tmpfs /var/cache/nginx \
   --tmpfs /var/run \
@@ -292,7 +292,7 @@ If it fails, read the error message — it is a map of which paths nginx needs t
 4) Combine everything:
 
 ```bash
-podman run --rm -p 8080:80 \
+podman run --rm -p 10120:80 \
   --read-only \
   --cap-drop=ALL \
   --cap-add=NET_BIND_SERVICE \

@@ -23,7 +23,7 @@ Rootless users typically cannot bind ports below 1024.
 
 Fix options:
 
-- Use a high port (recommended for labs): `-p 8080:80`
+- Use a high port (recommended for labs): `-p 10120:80`
 - If you own the system, lower the unprivileged port start:
 
 ```bash
@@ -69,7 +69,7 @@ Some Podman configs treat an HTTP registry as insecure and require explicit conf
 For the learning lab only:
 
 ```bash
-podman push --tls-verify=false localhost:5000/alpine:course  # push an image to a registry
+podman push --tls-verify=false localhost:10128/alpine:course  # push an image to a registry
 ```
 
 See: `modules/03-images-registries.md`

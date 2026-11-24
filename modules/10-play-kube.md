@@ -176,8 +176,8 @@ podman port webpod-infra  # published ports are on the infra container
 Then test it:
 
 ```bash
-podman run --rm docker.io/library/alpine:latest sh -lc "wget -qO- http://host.containers.internal:8080/ | head -5" 2>/dev/null || \
-  echo "Try: curl http://127.0.0.1:8080/ from the host"
+podman run --rm docker.io/library/alpine:latest sh -lc "wget -qO- http://host.containers.internal:10120/ | head -5" 2>/dev/null || \
+  echo "Try: curl http://127.0.0.1:10120/ from the host"
 ```
 
 **Step 5 — Tear down cleanly**
@@ -227,7 +227,7 @@ podman events --filter pod=webpod  # events for this pod
 
 ```bash
 # Create a pod manually
-podman pod create --name demo-pod -p 9090:80  # create a pod to export
+podman pod create --name demo-pod -p 10127:80  # create a pod to export
 podman run -d --pod demo-pod --name demo-nginx docker.io/library/nginx:stable  # add nginx
 
 # Export it to YAML
@@ -282,7 +282,7 @@ systemctl --user start webpod.service  # start the YAML-defined pod
 systemctl --user status webpod.service  # show status
 ```
 
-> **Note:** `examples/quadlet/webpod.yaml` publishes on host port **8084**, not 8080 like `examples/kube/webpod.yaml` from the earlier lab — intentionally, so you can run both versions side by side without a port conflict.
+> **Note:** `examples/quadlet/webpod.yaml` publishes on host port **10124**, not 10120 like `examples/kube/webpod.yaml` from the earlier lab — intentionally, so you can run both versions side by side without a port conflict.
 
 Verify:
 

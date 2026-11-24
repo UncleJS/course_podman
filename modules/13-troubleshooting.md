@@ -609,16 +609,16 @@ Do these deliberately. Running scenarios on purpose makes you significantly fast
 ### Drill 1 — Port Conflict
 
 ```bash
-# Start a service on 8080
-podman run -d --name svc1 -p 8080:80 docker.io/library/nginx:stable  # start first service
+# Start a service on 10120
+podman run -d --name svc1 -p 10120:80 docker.io/library/nginx:stable  # start first service
 
 # Try to start a second on the same port. The client fails before a container named svc2 exists.
-podman run -d --name svc2 -p 8080:80 docker.io/library/nginx:stable
+podman run -d --name svc2 -p 10120:80 docker.io/library/nginx:stable
 
 # Read the podman run error above. podman logs svc2 has nothing to show.
 
 # Fix: change port
-podman run -d --name svc2 -p 8081:80 docker.io/library/nginx:stable  # use different port
+podman run -d --name svc2 -p 10121:80 docker.io/library/nginx:stable  # use different port
 
 # Cleanup
 podman rm -f svc1 svc2  # cleanup

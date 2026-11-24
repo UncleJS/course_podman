@@ -34,7 +34,7 @@ podman run \
   <image>
 ```
 
-Add `--cap-add=NET_BIND_SERVICE` only when the process binds a port below 1024. Publishing `-p 8080:80` still means the process inside binds port 80.
+Add `--cap-add=NET_BIND_SERVICE` only when the process binds a port below 1024. Publishing `-p 10120:80` still means the process inside binds port 80.
 
 [↑ Go to TOC](#table-of-contents)
 

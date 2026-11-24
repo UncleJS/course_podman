@@ -60,10 +60,10 @@ graph TD
         INF -->|"shares net namespace"| SID
         NGX <-->|"communicate via 127.0.0.1"| SID
     end
-    HOST["Host"] -->|"port 8080 -> :80"| INF
+    HOST["Host"] -->|"port 10120 -> :80"| INF
 ```
 
-The key insight: **port publishing is attached to the pod, not to individual containers**. When you publish `-p 8080:80`, that binding lives on the infra container. Any container in the pod that listens on port 80 is reachable at `127.0.0.1:8080` from outside.
+The key insight: **port publishing is attached to the pod, not to individual containers**. When you publish `-p 10120:80`, that binding lives on the infra container. Any container in the pod that listens on port 80 is reachable at `127.0.0.1:10120` from outside.
 
 [↑ Go to TOC](#table-of-contents)
 
@@ -92,7 +92,7 @@ Every Podman pod contains an **infra container** — a minimal container that do
 Why is this necessary? Linux namespaces are owned by processes. If all containers in a pod shared namespaces directly, the first container to exit would destroy the namespace, killing the network for all other containers. The infra container solves this: it holds the namespace open for the lifetime of the pod, regardless of which application containers start or stop.
 
 ```bash
-podman pod create --name webpod -p 8080:80  # create a pod
+podman pod create --name webpod -p 10120:80  # create a pod
 podman pod ps  # list pods — shows 1 container (the infra container)
 podman ps --pod  # show all containers including the infra container
 ```
@@ -172,7 +172,7 @@ Common sidecar examples:
 
 ```bash
 # Create a pod with a published port
-podman pod create --name mypod -p 8080:80  # create a pod
+podman pod create --name mypod -p 10120:80  # create a pod
 
 # Add containers to an existing pod
 podman run -d --pod mypod --name web docker.io/library/nginx:stable  # run a container in a pod
@@ -205,7 +205,7 @@ In this lab you will see localhost networking between two containers inside a po
 **Step 1 — Create a pod and publish a port**
 
 ```bash
-podman pod create --name webpod -p 8080:80  # create a pod
+podman pod create --name webpod -p 10120:80  # create a pod
 ```
 
 Confirm the infra container was created:
@@ -285,7 +285,7 @@ This lab simulates a real-world pattern: the main app writes logs to a shared vo
 
 ```bash
 podman volume create logvol  # create a shared log volume
-podman pod create --name logpod -p 8081:80  # create the pod
+podman pod create --name logpod -p 10121:80  # create the pod
 ```
 
 **Step 2 — Start the app (nginx writing access logs)**
@@ -344,7 +344,7 @@ You can manage a pod with Quadlet using a `.pod` unit. Containers in the pod ref
 # ~/.config/containers/systemd/mypod.pod
 [Pod]
 PodName=mypod
-PublishPort=8080:80
+PublishPort=10120:80
 ```
 
 ```ini

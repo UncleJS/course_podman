@@ -19,7 +19,7 @@ A pass over every module, example, cheatsheet, exam, and the slide source, check
 
 ## Verified in this pass
 
-- Quadlet `--dryrun` on this host: `capnet` is created with `--internal`, Adminer publishes `127.0.0.1:8082:8080`, auto-update uses `--sdnotify=healthy`, and the backup `ExecStart` keeps `$$` and `%%` so systemd expands them when the job starts. No `CapDrop=` and no empty `all-.sql`.
+- Quadlet `--dryrun` on this host: `capnet` is created with `--internal`, Adminer publishes `127.0.0.1:10122:8080`, auto-update uses `--sdnotify=healthy`, and the backup `ExecStart` keeps `$$` and `%%` so systemd expands them when the job starts. No `CapDrop=` and no empty `all-.sql`.
 - `podman info` on this host reports `NetworkBackend=netavark` and `RootlessNetworkCmd=pasta`. Learner docs point at `RootlessNetworkCmd`.
 - Modules 06, 08, and 13 use a single space in numbered headings so the GitHub-style TOC fragments match.
 - `dist/course_podman.md` and `dist/course_podman.pdf` were regenerated on 2026-10-03.
@@ -56,7 +56,7 @@ A few verify commands still called tools the image does not ship, and a few slid
 
 | # | Severity | Area | Finding | Status |
 |---|----------|------|---------|--------|
-| 19 | Medium | Module 9 | Steps 8 and 9 ran `nc` and `wget` inside Adminer. That PHP image has neither, so the check never printed "DB reachable" | Resolved. Alpine on `stacknet` uses `nc -w 1`. The host uses `curl` on port 8086 |
+| 19 | Medium | Module 9 | Steps 8 and 9 ran `nc` and `wget` inside Adminer. That PHP image has neither, so the check never printed "DB reachable" | Resolved. Alpine on `stacknet` uses `nc -w 1`. The host uses `curl` on port 10126 |
 | 20 | Low | Modules 6, 13 | Section 13.2 and the Module 13 sidecar note still used `nc -zv`, and 13.2 still called `ss` inside images that do not have it. `myapp-net` and `db-internal` were never removed | Resolved |
 | 21 | Low | Slides, Module 02 | Lifecycle, Lab 04, Lab 07, and the fully-qualified-name slide still told learners to type short image names | Resolved |
 

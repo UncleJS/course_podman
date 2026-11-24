@@ -222,7 +222,7 @@ CMD ["/app/server"]
 Publishing is runtime:
 
 ```bash
-podman run -p 8080:8080 localhost/myapp:1  # run a container
+podman run -p 10120:8080 localhost/myapp:1  # run a container
 ```
 
 ---
@@ -256,13 +256,13 @@ Build and run:
 
 ```bash
 podman build -t localhost/hello-nginx:1 .  # build an image
-podman run --rm -p 8080:80 localhost/hello-nginx:1  # run a container
+podman run --rm -p 10120:80 localhost/hello-nginx:1  # run a container
 ```
 
 Verify in another terminal:
 
 ```bash
-curl -sS http://127.0.0.1:8080/  # verify HTTP endpoint
+curl -sS http://127.0.0.1:10120/  # verify HTTP endpoint
 ```
 
 Inspect the image:
@@ -470,8 +470,8 @@ Build and run:
 
 ```bash
 podman build -t localhost/hello-go:1 examples/build/hello-go  # build an image
-podman run --rm -p 8085:8080 localhost/hello-go:1  # run a container
-curl -sS http://127.0.0.1:8085/  # verify HTTP endpoint
+podman run --rm -p 10125:8080 localhost/hello-go:1  # run a container
+curl -sS http://127.0.0.1:10125/  # verify HTTP endpoint
 ```
 
 Inspect size:
@@ -816,7 +816,7 @@ Minimum checks:
 ### 14.1 Smoke Test
 
 ```bash
-podman run --rm -p 8080:8080 localhost/myapp:1  # run a container
+podman run --rm -p 10120:8080 localhost/myapp:1  # run a container
 ```
 
 ### 14.2 Confirm Effective User
@@ -1047,13 +1047,13 @@ Build and run:
 
 ```bash
 podman build -t localhost/svc-lab:1 .  # build an image
-podman run --rm -p 8088:8080 localhost/svc-lab:1  # run a container
+podman run --rm -p 10125:8080 localhost/svc-lab:1  # run a container
 ```
 
 Verify:
 
 ```bash
-curl -sS http://127.0.0.1:8088/  # verify HTTP endpoint
+curl -sS http://127.0.0.1:10125/  # verify HTTP endpoint
 ```
 
 Cleanup:

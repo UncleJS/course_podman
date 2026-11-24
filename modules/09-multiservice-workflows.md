@@ -51,14 +51,14 @@ A web application typically needs at least two processes: the application server
 ```mermaid
 graph LR
     subgraph "Host network"
-        H["Browser / curl<br/>host port 8086"]
+        H["Browser / curl<br/>host port 10126"]
     end
     subgraph "stacknet (user-defined bridge)"
         W["stack-web<br/>(Adminer)<br/>port 8080 internal"]
         D["stack-db<br/>(MariaDB)<br/>port 3306 internal<br/>NO host port"]
         V[("dbdata volume<br/>/var/lib/mysql")]
     end
-    H -->|"8086:8080"| W
+    H -->|"10126:8080"| W
     W -->|"DNS: stack-db:3306"| D
     D --- V
 ```
@@ -101,7 +101,7 @@ Create network and connect containers:
 ```bash
 podman network create stacknet                     # create isolated bridge network
 podman run -d --name db --network stacknet mydb    # DB on stacknet, no published port
-podman run -d --name app --network stacknet -p 8080:8080 myapp  # app on stacknet, port published
+podman run -d --name app --network stacknet -p 10120:8080 myapp  # app on stacknet, port published
 ```
 
 Inside `app`, the DB is reachable at `db:5432` (or whatever port the DB listens on). No IP addresses needed.
@@ -127,7 +127,7 @@ When NOT to use a pod:
 - Containers need strong network isolation from each other.
 
 ```bash
-podman pod create --name mypod -p 8080:8080     # create pod, publish port via infra container
+podman pod create --name mypod -p 10120:8080     # create pod, publish port via infra container
 podman run -d --pod mypod --name app myapp       # app joins pod's network namespace
 podman run -d --pod mypod --name sidecar mysidecar  # sidecar also on 127.0.0.1
 ```
@@ -164,7 +164,7 @@ See Module 10 (play kube) for the full lab.
 | Container | Image | Role | Ports |
 |---|---|---|---|
 | `stack-db` | `docker.io/library/mariadb:11` | Database (private) | None published |
-| `stack-web` | `docker.io/library/adminer:4` | Web UI (public) | 8086:8080 |
+| `stack-web` | `docker.io/library/adminer:4` | Web UI (public) | 10126:8080 |
 
 **Step 1: Create infrastructure objects:**
 
@@ -201,7 +201,7 @@ Note: `MARIADB_ROOT_PASSWORD_FILE` tells MariaDB to read its password from a fil
 podman run -d \
   --name stack-web \
   --network stacknet \
-  -p 8086:8080 \
+  -p 10126:8080 \
   -e ADMINER_DEFAULT_SERVER="stack-db" \
   docker.io/library/adminer:4  # start Adminer, pointing at stack-db by name
 ```
@@ -222,7 +222,7 @@ podman network inspect stacknet  # show network details: both containers should 
 
 ```bash
 podman port stack-db  # should print nothing — no published ports
-podman port stack-web  # should print: 8080/tcp -> 0.0.0.0:8086
+podman port stack-web  # should print: 8080/tcp -> 0.0.0.0:10126
 ```
 
 **Step 8: Verify service discovery (the DB name resolves on stacknet):**
@@ -235,10 +235,10 @@ podman run --rm --network stacknet docker.io/library/alpine:latest sh -lc 'nc -w
 
 **Step 9: Access the web UI:**
 
-Open `http://127.0.0.1:8086` in a browser, or:
+Open `http://127.0.0.1:10126` in a browser, or:
 
 ```bash
-curl -fsS http://127.0.0.1:8086/ | head  # Adminer from the host
+curl -fsS http://127.0.0.1:10126/ | head  # Adminer from the host
 ```
 
 **Cleanup:**

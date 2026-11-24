@@ -55,10 +55,10 @@ podman builder prune        # remove build cache (if supported)
 ## Port Publishing
 
 ```bash
-podman run -d -p 8080:80 <image>                  # all interfaces
-podman run -d -p 127.0.0.1:8080:80 <image>        # loopback only
-podman run -d -p 8080:80 -p 8443:443 <image>      # multiple ports
-podman run -d -p 5053:53/udp <image>              # UDP port
+podman run -d -p 10120:80 <image>                 # all interfaces
+podman run -d -p 127.0.0.1:10120:80 <image>       # loopback only
+podman run -d -p 10120:80 -p 10128:443 <image>    # multiple ports
+podman run -d -p 10124:53/udp <image>             # UDP port
 podman run -d -p 80 <image>                       # random host port
 podman port <name>                                # show active port mappings
 podman inspect <name> --format '{{json .NetworkSettings.Ports}}'  # show raw port mapping JSON
@@ -115,7 +115,7 @@ podman volume inspect <vol>  # inspect a volume
 ## Pods
 
 ```bash
-podman pod create --name <pod> -p 8080:80  # create a pod
+podman pod create --name <pod> -p 10120:80  # create a pod
 podman pod ps  # list pods
 podman pod rm -f <pod>                               # stop and remove pod + containers
 ```

@@ -63,7 +63,7 @@ up() {
     podman run -d \
       --name "$WEB_NAME" \
       --network "$NET" \
-      -p 8086:8080 \
+      -p 10126:8080 \
       -e ADMINER_DEFAULT_SERVER="$DB_NAME" \
       docker.io/library/adminer:4 >/dev/null
   fi

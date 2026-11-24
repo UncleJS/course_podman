@@ -136,7 +136,7 @@ podman inspect sleep1 --format '{{.State.ExitCode}}'  # get last exit code
 | `-it` | Interactive + TTY | `podman run -it docker.io/library/alpine:latest sh` |
 | `-e KEY=VALUE` | Environment variable | Avoid for secrets |
 | `-v name:/path` | Mount named volume | `-v dbdata:/var/lib/mysql` |
-| `-p host:container` | Publish port | `-p 8080:80` |
+| `-p host:container` | Publish port | `-p 10120:80` |
 | `--network <net>` | Join a network | `--network mynet` |
 | `--user <uid[:gid]>` | Run as specific user | `--user 1001:1001` |
 | `--secret <name>` | Mount a Podman secret | `--secret db_password` |
