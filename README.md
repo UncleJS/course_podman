@@ -14,6 +14,8 @@ This is a course-in-a-repo for taking a learner from zero container knowledge to
 - [Structure](#structure)
 - [Safety](#safety)
 - [Conventions](#conventions)
+- [Ports](#ports)
+- [Course Viewer and Scripts](#course-viewer-and-scripts)
 - [Suggested Pacing](#suggested-pacing)
 - [License](#license)
 
@@ -72,6 +74,58 @@ Cheatsheets (use alongside the modules, and as a post-course reference):
 
 - Secrets are delivered as files mounted at runtime (not environment variables).
 - Production baseline uses rootless Podman + systemd user services (Quadlet-first).
+
+[↑ Go to TOC](#table-of-contents)
+
+## Ports
+
+This repo owns the host port range **10120-10129** (recorded as `COURSE_PORT_RANGE` in [`scripts/common.sh`](scripts/common.sh)). Every lab and the course viewer stay inside it, so the course does not collide with other services on the same host. Ports inside containers (`80`, `8080`, `3000`, ...) are unchanged.
+
+| Host port | Used by |
+|-----------|---------|
+| `10120` | Default lab port: Modules 02, 06, 07, 08, 09, 12, 13; `examples/kube/webpod.yaml` (Module 10) |
+| `10121` | Second lab port: `examples/quadlet/hello-nginx.container` (Module 11), loopback demo (Module 06), log pod (Module 07) |
+| `10122` | Capstone Adminer `examples/quadlet/cap-adminer.container` (loopback); interface-bind demo (Module 06) |
+| `10123` | `examples/quadlet/autoupdate-nginx.container` (Module 14); multi-port demo (Module 06) |
+| `10124` | `examples/quadlet/webpod.yaml` (Module 10); UDP/TCP demo (Module 06) |
+| `10125` | `hello-go` and `svc-lab` image labs (Module 08) |
+| `10126` | Multi-service stack Adminer, `examples/stack/stack.sh` (Module 09) |
+| `10127` | Pod-on-network demo (Module 06), `generate kube` demo (Module 10), `hello-bun` (Module 08) |
+| `10128` | Local registry (Module 03), second port of the multi-port demo (Module 06) |
+| `10129` | Course viewer pod (`quadlet/course-podman.pod`, `127.0.0.1` only) |
+
+Labs that run at the same time use different ports. A lab's cleanup step frees its ports before a later lab reuses them. Databases are never published.
+
+[↑ Go to TOC](#table-of-contents)
+
+## Course Viewer and Scripts
+
+The repo ships a small read-only web viewer for the course files: rootless Podman, managed by Quadlet (`quadlet/course-podman.pod` and `quadlet/course-podman-web.container`, image built from the root `Containerfile`). It serves the modules, cheatsheets, lab files, the PDF and the slide decks at `http://127.0.0.1:10129/`.
+
+```bash
+scripts/install.sh    # check rootless Podman + systemd user session, build the image, install the units, daemon-reload
+scripts/start.sh      # systemctl --user start the pod, print the URL
+scripts/stop.sh       # systemctl --user stop the pod
+scripts/restart.sh    # stop, then start
+scripts/build.sh      # rebuild the image only
+scripts/uninstall.sh  # stop and remove container, pod, image, unused base image
+scripts/uninstall.sh --purge --remove-quadlets  # also volumes (build leftovers) and the installed units
+```
+
+| Script | Does |
+|--------|------|
+| `install.sh` | Checks prerequisites, builds `localhost/course-podman-web:latest`, renders `quadlet/*` into `~/.config/containers/systemd/`, runs `systemctl --user daemon-reload`. |
+| `build.sh` | Builds or rebuilds the viewer image. |
+| `start.sh` | Starts `course-podman-pod.service` and `course-podman-web.service`, prints the URL. |
+| `stop.sh` | Stops both services. |
+| `restart.sh` | Runs `stop.sh`, then `start.sh`. |
+| `uninstall.sh` | Removes everything the viewer needed; `--purge` also removes volumes, `--remove-quadlets` the installed units. Reports leftovers and exits non-zero if any remain. |
+| `build-course-pdf.sh` | Regenerates `dist/course_podman.md` and `.pdf` in containers. |
+| `build-slides.sh` | Regenerates `slides/*.odp` in a container. |
+
+Every script supports `-h`/`--help` and works from any directory. Shared names and ports live in `scripts/common.sh`.
+
+A second, separate instance (for example for testing) gets its own names and ports: `JOB=<slug> PORT_OFFSET=<n> scripts/install.sh` (and the same variables for every other script) suffixes every name with `-<slug>` and adds `<n>` to the published port. `JOB=<slug> scripts/uninstall.sh --purge --remove-quadlets` removes only that instance.
 
 [↑ Go to TOC](#table-of-contents)
 

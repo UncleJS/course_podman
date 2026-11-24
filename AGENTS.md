@@ -11,8 +11,14 @@ This repository is a self-paced Podman training course (Markdown modules + gener
 | `examples/` | Lab files referenced by modules: Containerfiles, Quadlet units, kube YAML, systemd units, stack script |
 | `slides/` | Generated ODP decks — do not hand-edit; regenerate via `scripts/build-slides.sh` |
 | `dist/` | Generated combined course (`course_podman.md` + `.pdf`) — do not hand-edit; regenerate via `scripts/build-course-pdf.sh` |
-| `scripts/` | Build tooling (containerized; nothing runs on the host except `podman` and POSIX shell) |
+| `scripts/` | Build tooling and the course-viewer lifecycle scripts (containerized; nothing runs on the host except `podman`, `systemctl --user` and POSIX shell) |
+| `quadlet/`, `Containerfile`, `site/` | Course viewer pod (nginx, `127.0.0.1:10129`), installed by `scripts/install.sh` |
 | `MODULES.md` | Canonical ordered module list — the PDF build parses this file |
+
+## Ports
+
+- Host ports come from the registered range 10120-10129 only (`COURSE_PORT_RANGE` in `scripts/common.sh`). Labs use 10120-10128, the course viewer 10129. The README "Ports" table is the map; keep it updated when a lab changes a port.
+- Change only the host side of a mapping; ports inside containers stay as they are. Never publish a database port.
 
 ## Module numbering
 
