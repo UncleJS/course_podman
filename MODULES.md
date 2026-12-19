@@ -13,7 +13,7 @@
 
 ## Reading Order
 
-Numbering: `00`–`14` form the core sequence; `11a` is an add-on to Module 11; `80` is the capstone and `90` an optional elective — the gaps before them are intentional.
+Numbering: `00`–`14` form the core sequence; `11a` is an add-on to Module 11; `80` is the capstone, `90` an optional elective and `95` a reference appendix (Podman 6 changes) — the gaps before them are intentional.
 
 - `modules/00-setup.md`
 - `modules/01-containers-101.md`
@@ -33,8 +33,9 @@ Numbering: `00`–`14` form the core sequence; `11a` is an add-on to Module 11; 
 - `modules/14-autoupdate.md`
 - `modules/80-capstone.md`
 - `modules/90-external-secrets-survey.md`
+- `modules/95-podman-6-changes.md` (appendix: Podman 6 vs older versions; read after Module 00 or whenever a command differs)
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Quick References
 
@@ -46,13 +47,15 @@ Cheatsheets to keep open while doing the labs:
 - `cheatsheets/security.md` — hardening flags and SELinux labels
 - `cheatsheets/troubleshooting.md` — symptom → diagnosis → fix
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Glossary and exams
 
 - `GLOSSARY.md` — terms (pasta, Quadlet, seccomp, AutoUpdate, and the rest)
 - `ASSESSMENTS.md` — Exam A after Module 10, Exam B after Module 80. Checkpoints in each module stay ungraded.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

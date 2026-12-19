@@ -4,13 +4,26 @@ Requires=capnet.network mariadb-data.volume
 After=capnet.network mariadb-data.volume
 
 [Container]
-Image=docker.io/library/mariadb:11
+Image=docker.io/library/mariadb:11.8
 ContainerName=cap-mariadb
 Network=capnet
 NetworkAlias=db
 Volume=mariadb_data:/var/lib/mysql
 Secret=mariadb_root_password
 Environment=MARIADB_ROOT_PASSWORD_FILE=/run/secrets/mariadb_root_password
+# healthcheck.sh ships in the official image. It uses the healthcheck@localhost
+# account the entrypoint creates when it initialises a new data directory.
+HealthCmd=healthcheck.sh --connect --innodb_initialized
+HealthInterval=10s
+HealthTimeout=5s
+HealthRetries=5
+HealthStartPeriod=60s
+# cap-mariadb.service is "started" only after the first passing health check,
+# so units with After=cap-mariadb.container wait for a usable database.
+Notify=healthy
+# Kill the container if it turns unhealthy, so a broken DB fails fast
+# instead of holding systemctl start until TimeoutStartSec.
+HealthOnFailure=kill
 
 [Service]
 Restart=always

@@ -28,7 +28,7 @@
 This module replaces the common beginner pattern of putting passwords in `.env` files and environment variables.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Learning Goals
 
@@ -39,7 +39,7 @@ This module replaces the common beginner pattern of putting passwords in `.env` 
 - Build a "no-secrets-in-logs" habit.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Why Secrets Matter — The Threat Model
 
@@ -80,7 +80,7 @@ The secret value never appears in:
 - Shell history (if the value was never typed as a literal argument — see the `read -rs` pattern below)
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Mental Model: Secret as a Mounted File
 
@@ -107,7 +107,7 @@ graph LR
 Key insight: the secret exists as a file for the lifetime of the container process and is gone when the container exits. It is never persisted in the container's writable layer.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## How Podman Secrets Work Internally
 
@@ -132,7 +132,7 @@ podman secret inspect db_password  # shows metadata, not value
 For multi-host or encrypted-at-rest requirements, see Module 90 (External Secrets Survey).
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Common Anti-Patterns
 
@@ -161,7 +161,7 @@ Summary of what to avoid:
 - logging connection strings that contain credentials
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Commands Reference
 
@@ -233,7 +233,7 @@ Notes:
 - Do not pass `--secret name,type=env`. The default is `type=mount`. `type=env` puts the value in the container environment.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Lab A: Create and Mount a Secret
 
@@ -277,7 +277,7 @@ Checkpoint:
 - `podman inspect` does not expose the value.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Lab A2: Prove It Is Not an Env Var
 
@@ -305,6 +305,8 @@ podman exec secret-demo sh -lc 'ls -la /run/secrets'  # list secret files
 
 Expected: file owned by root (uid 0) inside the container, mode `0444` by default.
 
+On a subscribed RHEL host the listing also shows `etc-pki-entitlement`, `rhsm` and `redhat.repo`. Those are not Podman secrets: `/usr/share/containers/mounts.conf` mounts the host's subscription data into every container so `dnf` works inside UBI images.
+
 4) Read the file (confirm you can):
 
 ```bash
@@ -319,7 +321,7 @@ podman secret rm db_password  # Lab C creates this name again
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Lab B: Rotation Pattern (Versioned Secrets)
 
@@ -407,7 +409,7 @@ Guideline:
 - In Quadlet-managed services, this means updating `Secret=` in the unit file and restarting.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Lab C: Custom Mount Target
 
@@ -416,7 +418,7 @@ Some apps expect credentials at a specific path (e.g., `/etc/app/config/db.pass`
 1) Create the secret:
 
 ```bash
-podman secret rm -f db_password  # Lab A may have left this name
+podman secret rm -i db_password  # Lab A may have left this name; -i ignores a missing secret
 umask 077
 read -rs PASSWORD  # type mydbpass
 printf '%s' "$PASSWORD" > ./db_password.txt
@@ -450,7 +452,7 @@ podman secret rm db_password  # remove secret
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Advanced: Build-Time Secrets (Optional)
 
@@ -499,7 +501,7 @@ podman build --help | grep secret  # check if --secret flag is available
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## File Permissions and App Compatibility
 
@@ -536,7 +538,7 @@ This is a last resort. If you control the app, prefer native file reads.
 | Java / Spring | `spring.config.import=configtree:/run/secrets/` (or read the file in code). `spring.datasource.password=file:...` is not Spring syntax. |
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## What Podman Secrets Do NOT Solve
 
@@ -556,7 +558,7 @@ Be honest about the limitations to avoid false confidence:
 For the ❌ rows, see Module 90 (External Secrets Survey) for HashiCorp Vault, AWS SSM, and systemd credentials patterns.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Common Failure Modes
 
@@ -583,7 +585,7 @@ For the ❌ rows, see Module 90 (External Secrets Survey) for HashiCorp Vault, A
 - Fix: switch to `--mount=type=secret` in the `RUN` step, never `ARG` for secrets.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Checkpoint
 
@@ -594,7 +596,7 @@ For the ❌ rows, see Module 90 (External Secrets Survey) for HashiCorp Vault, A
 - You understand what Podman secrets do and do not protect against.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Quick Quiz
 
@@ -609,7 +611,7 @@ For the ❌ rows, see Module 90 (External Secrets Survey) for HashiCorp Vault, A
 5) Your app runs as UID 1001 inside the container and needs to read the secret. The default mount uses UID 0 / mode 0444. Can the app read it? Why?
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Further Reading
 
@@ -621,6 +623,8 @@ For the ❌ rows, see Module 90 (External Secrets Survey) for HashiCorp Vault, A
 - Module 90: External Secrets Survey (HashiCorp Vault, AWS SSM)
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

@@ -11,8 +11,24 @@
 - [What You Are Optimizing For](#what-you-are-optimizing-for)
 - [The Decision Tree](#the-decision-tree)
 - [Option 1: systemd Credentials (Host-Native)](#option-1-systemd-credentials-host-native)
+  - [What It Is](#what-it-is)
+  - [How It Fits This Course](#how-it-fits-this-course)
+  - [Typical Pattern](#typical-pattern)
+  - [Operational Notes](#operational-notes)
+  - [When to Choose It](#when-to-choose-it)
 - [Option 2: SOPS (GitOps-Friendly Encrypted Files)](#option-2-sops-gitops-friendly-encrypted-files)
+  - [What It Is](#what-it-is-1)
+  - [Architecture](#architecture)
+  - [Benefits](#benefits)
+  - [Tradeoffs](#tradeoffs)
+  - [Best-Fit Pattern with Containers](#best-fit-pattern-with-containers)
 - [Option 3: Vault-Class Secret Managers (Centralized)](#option-3-vault-class-secret-managers-centralized)
+  - [What It Is](#what-it-is-2)
+  - [Architecture](#architecture-1)
+  - [Benefits](#benefits-1)
+  - [Costs](#costs)
+  - [Recommended Bridge Patterns for Containers](#recommended-bridge-patterns-for-containers)
+  - [When to Choose It](#when-to-choose-it-1)
 - [Comparison Table](#comparison-table)
 - [What Does Not Change](#what-does-not-change)
 - [Migration Path from Podman Secrets](#migration-path-from-podman-secrets)
@@ -33,7 +49,7 @@ This module teaches the landscape so you can choose an external approach confide
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Why This Module Exists
 
@@ -51,7 +67,7 @@ This module surveys three families of answers. You apply the right one for your 
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## What You Are Optimizing For
 
@@ -78,7 +94,7 @@ Use this checklist before choosing a system:
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## The Decision Tree
 
@@ -102,7 +118,7 @@ All paths converge on the same delivery model: **a file** the container reads at
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Option 1: systemd Credentials (Host-Native)
 
@@ -115,7 +131,7 @@ systemd can provision credentials to services as files at runtime. Credentials c
 The production baseline already uses systemd user services (Quadlet-first). systemd credentials are a natural next step:
 
 - Delivery model: a file under `$CREDENTIALS_DIRECTORY`. For a user service that is typically `/run/user/$UID/credentials/<unit>/dbpassword`. `/run/credentials/<unit>/` is the system-service path.
-- Container consumes: a volume mount or `--secret` pointing to that path
+- Container consumes: either a Podman secret made from that file (`podman secret create dbpassword "$CREDENTIALS_DIRECTORY/dbpassword"`, then `--secret dbpassword`), or a read-only bind mount of the file itself. `--secret` takes the **name** of a Podman secret, never a host path (see the SOPS example below).
 - Application code: unchanged — it still reads a file
 
 ### Typical Pattern
@@ -147,7 +163,7 @@ sequenceDiagram
 - You already use systemd for everything.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Option 2: SOPS (GitOps-Friendly Encrypted Files)
 
@@ -207,7 +223,7 @@ The alternative is a read-only bind of the mode `0600` file, with `:Z` when SELi
 Never persist decrypted files into images or build contexts.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Option 3: Vault-Class Secret Managers (Centralized)
 
@@ -275,7 +291,7 @@ Both approaches keep the delivery model consistent: **the container reads a file
 - Dynamic credentials (DB leases, ephemeral API tokens).
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Comparison Table
 
@@ -293,14 +309,14 @@ Both approaches keep the delivery model consistent: **the container reads a file
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## What Does Not Change
 
 **Regardless of which external system you choose**, the container interface stays the same:
 
 1. The secret arrives on the host as a **file** (decrypted, mode `0600`, owned by the user who runs rootless Podman).
-2. The container reads it via a **mount** or Podman `--secret` (which is itself a file mount).
+2. The container reads it via a read-only **mount** of that file, or via a Podman secret created from it and passed with `--secret <name>` (also a file mount, at `/run/secrets/<name>`).
 3. The application code reads a file path — it does not know or care which backend provided it.
 
 This is the most important design insight in this module:
@@ -310,7 +326,7 @@ This is the most important design insight in this module:
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Migration Path from Podman Secrets
 
@@ -336,7 +352,7 @@ This avoids rewriting applications that already expect file-based secrets.
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Anti-Patterns to Avoid
 
@@ -354,7 +370,7 @@ These are the most common secret management mistakes, regardless of which system
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Checkpoint
 
@@ -367,7 +383,7 @@ You should be able to:
 - Choose the right option given a simple scenario: single host, small fleet with GitOps, compliance-heavy org.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Quick Quiz
 
@@ -382,7 +398,7 @@ You should be able to:
 5. A new engineer says: "I'll just pass all secrets as environment variables — it's simpler." Name three specific ways this can lead to a secret leak.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Further Reading
 
@@ -396,6 +412,8 @@ You should be able to:
 - Kubernetes Secrets (baseline for comparison): https://kubernetes.io/docs/concepts/configuration/secret/
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

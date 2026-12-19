@@ -1,5 +1,5 @@
 [Unit]
-Description=Webpod via podman play kube (course)
+Description=Webpod via podman kube play (course)
 
 [Kube]
 Yaml=./webpod.yaml

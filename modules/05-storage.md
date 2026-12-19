@@ -23,7 +23,7 @@
 - [Further Reading](#further-reading)
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Learning Goals
 
@@ -34,7 +34,7 @@
 - Back up and restore named volumes.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## The Three Storage Types
 
@@ -65,7 +65,7 @@ graph TD
 **The core rule**: Never store important data in the writable layer. Use a volume.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Volumes
 
@@ -98,24 +98,48 @@ podman run --rm -v dbdata:/data docker.io/library/alpine:latest \
   cat /data/hello                           # data is still there
 ```
 
-**Remove a volume (⚠️ DATA LOSS):**
-
-```bash
-podman volume rm dbdata   # delete the volume and all its data
-```
-
 **Where volumes live on disk** (rootless):
 
 ```bash
 podman volume inspect dbdata --format '{{.Mountpoint}}'  # typically ~/.local/share/containers/storage/volumes/dbdata/_data
 ```
 
+**Remove a volume (⚠️ DATA LOSS):**
 
-[↑ Go to TOC](#table-of-contents)
+```bash
+podman volume rm dbdata   # delete the volume and all its data
+```
+
+Do not run this yet: the "Inspect Mounts" and `podman unshare` sections below still use `dbdata`. The module cleanup at the end of "Volume Backup and Restore Pattern" removes it.
+
+**Rename a volume** (Podman 6.1 and later):
+
+```bash
+podman volume rename dbdata appdata   # same data, new name
+podman volume rename appdata dbdata   # rename it back for the rest of the module
+```
+
+> **Podman 5.x:** There is no `volume rename`. Create a new volume and copy the data with a helper container.
+
+**Prune unused volumes:**
+
+```bash
+podman volume prune --dry-run         # list what would go: anonymous volumes not used by a container
+podman volume prune --all --dry-run   # also unused named volumes such as dbdata
+```
+
+> **Changed in Podman 6:** `podman volume prune` removes only **anonymous** volumes (the ones a container created from `-v /path` or an image `VOLUME`). Named volumes are kept unless you add `--all`. Several `--filter` options on `podman volume ls` are combined with AND. See [Appendix 95](95-podman-6-changes.md).
+>
+> **Podman 5.x:** `podman volume prune` removes every unused volume, named or anonymous, and has no `--all` flag. Run it only after `podman volume ls` shows nothing you want to keep.
+
+
+[↑ Back to TOC](#table-of-contents)
 
 ## Bind Mounts
 
 A bind mount maps a **host filesystem path** into the container. The container sees and modifies real host files.
+
+> **Teaching note:** bind mounts are shown here for teaching. For services, prefer named volumes (`.volume` Quadlet units).
 
 **When to use:**
 
@@ -159,7 +183,7 @@ podman run --rm -v ./mnt-demo:/mnt:Z,ro \
 See Module 11 for the rule: **always ask before using bind mounts in production Quadlet units**.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## tmpfs Mounts
 
@@ -190,7 +214,7 @@ podman run --rm --tmpfs /tmp:size=64m \
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Inspect Mounts
 
@@ -222,7 +246,7 @@ podman rm -f mount1  # remove the container
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Rootless Permission Pitfalls
 
@@ -255,7 +279,7 @@ podman unshare cat /proc/self/uid_map  # host mapping: container UID 0 is your U
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## podman unshare — Your Permission Debugging Tool
 
@@ -282,16 +306,24 @@ podman unshare chown -R 1000:1000 ./mnt-demo  # set ownership inside user namesp
 
 Warning: `chown -R` on a large directory takes time. And the numbers `1000:1000` are container UIDs, not host UIDs. Use `podman unshare` to run the command in the correct namespace.
 
+After that `chown`, the files belong to a subordinate UID on the host (for example `100999`), so a plain `rm -rf ./mnt-demo` fails with `Permission denied`. Remove the directory from inside the user namespace:
+
+```bash
+podman unshare rm -rf ./mnt-demo  # cleanup of the bind-mount demo directory
+```
+
 **Do not blindly `chmod 777`** — this grants access to everyone on the host. Fix the ownership instead.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## SELinux Drill (Fedora/RHEL)
 
 SELinux enforces label-based access control independent of Unix permissions. A container process has label `container_t`. Podman labels content it is allowed to read as `container_file_t` (the current default). The older type `svirt_sandbox_file_t` is also allowed by policy. A private `:Z` label is `container_file_t` plus an MCS category pair such as `s0:c123,c456`.
 
 Named volumes are automatically labelled correctly. Bind mounts are not — you must tell Podman to relabel them.
+
+> **Teaching note:** the bind mounts in this drill exist to show SELinux labelling; named volumes are preferred for services.
 
 **Step 1: Try a bind mount WITHOUT labels (expected: fail on SELinux enforcing):**
 
@@ -331,7 +363,7 @@ rm -rf ./selinux-test  # remove test directory
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Lab: Persistent DB Data
 
@@ -345,7 +377,7 @@ podman volume create mariadb-lab  # create persistent volume
 
 **Step 2: Start MariaDB with the volume:**
 
-`mariadb:11` is a moving tag. For a lab that is fine. After Module 3, production units pin the digest.
+`mariadb:11.8` is a MariaDB long-term support (LTS) series. It is still a moving tag (it follows 11.8.x patch releases). For a lab that is fine. After Module 3, production units pin the digest.
 
 ```bash
 umask 077
@@ -359,7 +391,7 @@ podman run -d \
   -v mariadb-lab:/var/lib/mysql \
   --secret lab_db_pass \
   -e MARIADB_ROOT_PASSWORD_FILE="/run/secrets/lab_db_pass" \
-  docker.io/library/mariadb:11  # start MariaDB with persistent volume
+  docker.io/library/mariadb:11.8  # start MariaDB with persistent volume
 ```
 
 **Step 3: Wait for the DB to initialise (watch logs):**
@@ -393,7 +425,7 @@ podman run -d \
   -v mariadb-lab:/var/lib/mysql \
   --secret lab_db_pass \
   -e MARIADB_ROOT_PASSWORD_FILE="/run/secrets/lab_db_pass" \
-  docker.io/library/mariadb:11  # start fresh container with the same volume
+  docker.io/library/mariadb:11.8  # start fresh container with the same volume
 podman logs -f mariadb-lab2  # wait for ready
 ```
 
@@ -412,11 +444,13 @@ podman secret rm lab_db_pass
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Volume Backup and Restore Pattern
 
 Named volumes can be backed up by running a helper container that reads from the volume and writes a tar file.
+
+> **Teaching note:** the `./backups` bind mount only hands the archive to the host. Bind mounts are shown for teaching; keep service data in named volumes.
 
 The previous lab's cleanup already removed `mariadb-lab`. This pattern uses its own volume so you can run it immediately after that lab.
 
@@ -450,10 +484,19 @@ podman run --rm -v backup-demo-restore:/data:ro docker.io/library/alpine:latest 
 podman volume rm backup-demo backup-demo-restore
 ```
 
+**Module cleanup** (removes everything this module created):
+
+```bash
+rm -rf ./backups                     # files written by container root are owned by your UID
+podman volume rm -f dbdata           # the demo volume from the first sections (DATA LOSS)
+podman unshare rm -rf ./mnt-demo 2>/dev/null || true  # if you skipped the cleanup in the unshare section
+podman rmi docker.io/library/mariadb:11.8  # optional: the image is large
+```
+
 This is a **logical backup** at the filesystem level. For database-consistent backups, prefer `mysqldump` / `mariadb-dump` over raw volume backups — they handle transactions correctly.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Checkpoint
 
@@ -464,7 +507,7 @@ This is a **logical backup** at the filesystem level. For database-consistent ba
 - You know the basic backup/restore pattern for volumes.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Quick Quiz
 
@@ -481,7 +524,7 @@ This is a **logical backup** at the filesystem level. For database-consistent ba
 6) You want a config file to be read-only inside the container and the bind mount path must not be modified. What mount option do you add?
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Further Reading
 
@@ -492,6 +535,8 @@ This is a **logical backup** at the filesystem level. For database-consistent ba
 - `podman-unshare(1)`: https://docs.podman.io/en/latest/markdown/podman-unshare.1.html
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

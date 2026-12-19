@@ -23,7 +23,7 @@ Rootless users typically cannot bind ports below 1024.
 
 Fix options:
 
-- Use a high port (recommended for labs): `-p 8080:80`
+- Use a high port (recommended for labs): `-p 127.0.0.1:10120:80`
 - If you own the system, lower the unprivileged port start:
 
 ```bash
@@ -32,11 +32,13 @@ sudo sysctl -w net.ipv4.ip_unprivileged_port_start=80  # allow low ports for roo
 
 See: `modules/06-networking.md`
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Container name DNS does not work
 
-Container DNS names work on user-defined networks (DNS enabled), not on the default network.
+Container DNS names work on user-defined networks (DNS enabled). They do not work for rootless containers started without `--network` (each gets its own pasta network stack) or on the built-in `podman` network (DNS disabled).
+
+On Podman 6, containers on two **different** user-defined networks cannot reach each other at all, not even by IP: bridge networks are isolated by default (`isolate=strict`). Put both containers on one network, or connect one of them to both. See [Appendix 95](modules/95-podman-6-changes.md).
 
 Fix:
 
@@ -47,7 +49,7 @@ podman run --network appnet ...  # run a container
 
 See: `modules/06-networking.md`
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## SELinux: bind mounts fail with permission denied (Fedora/RHEL)
 
@@ -60,7 +62,7 @@ Fix patterns:
 
 See: `modules/05-storage.md`
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Local registry lab fails with TLS/HTTPS errors
 
@@ -69,12 +71,12 @@ Some Podman configs treat an HTTP registry as insecure and require explicit conf
 For the learning lab only:
 
 ```bash
-podman push --tls-verify=false localhost:5000/alpine:course  # push an image to a registry
+podman push --tls-verify=false localhost:10128/alpine:course  # push an image to a registry
 ```
 
 See: `modules/03-images-registries.md`
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## HEALTHCHECK missing after build
 
@@ -92,7 +94,7 @@ podman build --format docker -t localhost/myapp:1 .  # build an image
 
 See: `modules/08-building-images.md`, `examples/build/hello-bun/README.md`
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## `exec format error`
 
@@ -105,7 +107,7 @@ Fix:
 
 See: `modules/08-building-images.md`, `examples/build/hello-go/README.md`
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Quadlet service does not exist after adding a file
 
@@ -120,6 +122,8 @@ systemctl --user status <unit>  # show service status
 
 See: `modules/11-quadlet.md`
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

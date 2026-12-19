@@ -3,7 +3,7 @@ Description=Nginx with registry auto-update (course)
 
 [Container]
 Image=docker.io/library/nginx:stable
-PublishPort=8083:80
+PublishPort=127.0.0.1:10123:80
 AutoUpdate=registry
 # Official nginx has no curl. bash /dev/tcp is in that image.
 # HealthCmd is passed to sh -c; do not prefix CMD-SHELL.
@@ -12,12 +12,17 @@ HealthInterval=10s
 HealthTimeout=3s
 HealthRetries=3
 HealthStartPeriod=5s
-# Stay in "starting" until the healthcheck passes, so auto-update can roll back.
+# Stay in "activating" until the healthcheck passes, so auto-update can roll back.
 Notify=healthy
+# Kill the container once it turns unhealthy. With Notify=healthy this makes a
+# bad image fail its start within about 40 s (5 s start period + 3 x 10 s),
+# instead of hanging until TimeoutStartSec.
+HealthOnFailure=kill
 
 [Service]
 Restart=always
-TimeoutStartSec=900
+# Upper bound for pull + first healthy check. Small image, so 5 minutes is plenty.
+TimeoutStartSec=300
 
 [Install]
 WantedBy=default.target

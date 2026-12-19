@@ -8,4 +8,5 @@ spec:
       image: docker.io/library/nginx:stable
       ports:
         - containerPort: 80
-          hostPort: 8080
+          hostIP: 127.0.0.1   # reachable from this host only
+          hostPort: 10120

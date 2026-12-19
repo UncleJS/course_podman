@@ -12,11 +12,31 @@
 - [Deliverables](#deliverables)
 - [Architecture Overview](#architecture-overview)
 - [Build It](#build-it)
+  - [Step 1 — Create the DB Root Password Secret](#step-1--create-the-db-root-password-secret)
+  - [Step 2 — Install Quadlet Units](#step-2--install-quadlet-units)
+  - [Step 3 — Enable Linger (Boot Start Without Login)](#step-3--enable-linger-boot-start-without-login)
+  - [Step 4 — Start Services](#step-4--start-services)
+  - [Step 5 — Validate](#step-5--validate)
 - [First Data (Required)](#first-data-required)
 - [Optional: Scheduled Backups](#optional-scheduled-backups)
 - [Backup and Restore (Required)](#backup-and-restore-required)
+  - [The Backup Lifecycle](#the-backup-lifecycle)
+  - [Backup (Manual)](#backup-manual)
+  - [Restore (Manual)](#restore-manual)
+  - [Testing Restore on a Clean Volume (Advanced)](#testing-restore-on-a-clean-volume-advanced)
 - [Upgrade and Rollback (Required)](#upgrade-and-rollback-required)
+  - [The Upgrade/Rollback Lifecycle](#the-upgraderollback-lifecycle)
+  - [Record Current Image Digests (Before Any Upgrade)](#record-current-image-digests-before-any-upgrade)
+  - [Pin by Digest in Quadlet Units](#pin-by-digest-in-quadlet-units)
+  - [Rollback](#rollback)
 - [Password Rotation (Required)](#password-rotation-required)
+  - [Rotation Flow](#rotation-flow)
+  - [Step 1 — Create New Secret](#step-1--create-new-secret)
+  - [Step 2 — Change the Password in MariaDB (While Old One Is Still Active)](#step-2--change-the-password-in-mariadb-while-old-one-is-still-active)
+  - [Step 3 — Update Both Quadlet Units to Reference the New Secret](#step-3--update-both-quadlet-units-to-reference-the-new-secret)
+  - [Step 4 — Reload and Restart](#step-4--reload-and-restart)
+  - [Step 5 — Verify Login with New Secret](#step-5--verify-login-with-new-secret)
+  - [Step 6 — Remove Old Secret Only After Verification](#step-6--remove-old-secret-only-after-verification)
 - [Operations Runbook](#operations-runbook)
 - [Notes](#notes)
 - [Checkpoint](#checkpoint)
@@ -28,7 +48,7 @@ This capstone focuses on **operational excellence**, not app development. You ha
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Goal
 
@@ -48,17 +68,17 @@ Run a small stack as rootless systemd user services (Quadlet-first) that:
 - DB has **no published host ports**.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Reference Stack
 
-- **DB**: MariaDB 11 — stateful, password-protected, no published ports
+- **DB**: MariaDB 11.8 (LTS) — stateful, password-protected, no published ports
 - **UI**: Adminer — web DB admin, published to localhost only
 
 This gives you a realistic stateful service without writing any application code. Every pattern here applies directly to production app stacks.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Deliverables
 
@@ -80,7 +100,7 @@ At the end of this capstone you should have:
 - Rollback procedure (restore previous digest → reload → restart)
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Architecture Overview
 
@@ -96,13 +116,13 @@ flowchart TD
         end
         subgraph "capnet (--internal bridge)"
             DB["MariaDB<br/>alias: db<br/>no host port"]
-            UI["Adminer<br/>port 127.0.0.1:8082:8080"]
+            UI["Adminer<br/>port 127.0.0.1:10122:8080"]
         end
         SEC["Podman Secret<br/>mariadb_root_password"]
         VOL["Volume: mariadb_data"]
         BVOL["Volume: cap_backups"]
     end
-    BROWSER["Browser<br/>http://127.0.0.1:8082/"] -->|"port 8082"| UI
+    BROWSER["Browser<br/>http://127.0.0.1:10122/"] -->|"port 10122"| UI
     UI -->|"SQL via DNS alias 'db'"| DB
     DB --- VOL
     SEC -->|"mounted as file<br/>/run/secrets/..."| DB
@@ -122,7 +142,7 @@ Key design decisions:
 - The shipped units start on tags. The upgrade section records digests with `podman image inspect` and pins `Image=` before you change anything.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Build It
 
@@ -154,15 +174,35 @@ podman secret ls  # list secrets
 
 ### Step 2 — Install Quadlet Units
 
+Install all six units as one application named `capstone`. `podman quadlet install` takes one Quadlet file (plus non-Quadlet extras) or a whole directory, so stage the six units in a temporary directory and install that. Podman copies them to `~/.config/containers/systemd/capstone/` and runs `systemctl --user daemon-reload`:
+
+```bash
+stage=$(mktemp -d)
+cp examples/quadlet/capnet.network \
+   examples/quadlet/mariadb-data.volume \
+   examples/quadlet/cap-backups.volume \
+   examples/quadlet/cap-mariadb.container \
+   examples/quadlet/cap-adminer.container \
+   examples/quadlet/cap-backup.container "$stage"/
+podman quadlet install --application capstone "$stage"   # a directory needs --application
+rm -rf "$stage"
+podman quadlet list   # six units with APPLICATION capstone
+```
+
+To change a unit later, edit the file in the repo and reinstall it with `podman quadlet install --replace --application capstone <file>`, or edit the installed copy under `~/.config/containers/systemd/capstone/` and run `systemctl --user daemon-reload`.
+
+Manual way (Podman 5.5 and older, or if you prefer it):
+
 ```bash
 mkdir -p ~/.config/containers/systemd  # create Quadlet unit directory
-cp examples/quadlet/capnet.network ~/.config/containers/systemd/  # copy network unit
-cp examples/quadlet/mariadb-data.volume ~/.config/containers/systemd/  # copy DB volume unit
-cp examples/quadlet/cap-backups.volume ~/.config/containers/systemd/  # copy backup volume unit
-cp examples/quadlet/cap-mariadb.container ~/.config/containers/systemd/  # copy DB container unit
-cp examples/quadlet/cap-adminer.container ~/.config/containers/systemd/  # copy UI container unit
-cp examples/quadlet/cap-backup.container ~/.config/containers/systemd/  # required backup job
+cp examples/quadlet/capnet.network examples/quadlet/mariadb-data.volume \
+   examples/quadlet/cap-backups.volume examples/quadlet/cap-mariadb.container \
+   examples/quadlet/cap-adminer.container examples/quadlet/cap-backup.container \
+   ~/.config/containers/systemd/
+systemctl --user daemon-reload
 ```
+
+> **Podman 5.x:** `podman quadlet install` exists from 5.6. See [Module 11](11-quadlet.md#installing-units-podman-quadlet-or-cp) and [Appendix 95](95-podman-6-changes.md).
 
 ### Step 3 — Enable Linger (Boot Start Without Login)
 
@@ -179,10 +219,11 @@ loginctl show-user "$USER" | grep Linger  # should show Linger=yes
 ### Step 4 — Start Services
 
 ```bash
-systemctl --user daemon-reload              # regenerate systemd units from Quadlet files
-systemctl --user start cap-mariadb.service  # start DB first
+systemctl --user start cap-mariadb.service  # returns once the DB health check passes
 systemctl --user start cap-adminer.service  # start UI
 ```
+
+`cap-mariadb.container` sets `HealthCmd=healthcheck.sh --connect --innodb_initialized` and `Notify=healthy`. systemd keeps `cap-mariadb.service` in `activating` until the first health check passes, so the first `start` can take a minute while MariaDB initialises a new data directory. Units with `After=cap-mariadb.container` (the backup job) wait for a usable database, not just a started process. `TimeoutStartSec=900` gives a slow first start room.
 
 ### Step 5 — Validate
 
@@ -193,7 +234,7 @@ systemctl --user status cap-mariadb.service  # DB status
 systemctl --user status cap-adminer.service  # UI status
 ```
 
-Adminer should be available at `http://127.0.0.1:8082/`
+Adminer should be available at `http://127.0.0.1:10122/`
 
 Verify DB has **no published host ports**:
 
@@ -201,30 +242,22 @@ Verify DB has **no published host ports**:
 podman port cap-mariadb || true  # expected: no output (no published ports)
 ```
 
-Wait until MariaDB accepts connections, then test connectivity inside the stack:
+Check the health state, then test connectivity inside the stack:
 
 ```bash
-podman run --rm --network capnet --secret mariadb_root_password \
-  docker.io/library/mariadb:11 sh -lc '
-    umask 077
-    printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password)" > /tmp/client.cnf
-    for i in $(seq 1 60); do
-      mysqladmin --defaults-extra-file=/tmp/client.cnf ping -h db --silent && exit 0
-      sleep 2
-    done
-    echo "db did not accept connections" >&2
-    exit 1
-  '
+podman healthcheck run cap-mariadb && echo healthy   # exit 0 = healthy
 
 podman run --rm --network capnet --secret mariadb_root_password \
-  docker.io/library/mariadb:11 sh -lc \
-  'umask 077; printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password)" > /tmp/client.cnf; mysql --defaults-extra-file=/tmp/client.cnf -h db -u root -e "SHOW DATABASES;"'  # verify DB is reachable by DNS alias
+  docker.io/library/mariadb:11.8 sh -lc \
+  'umask 077; printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password)" > /tmp/client.cnf; mariadb --defaults-extra-file=/tmp/client.cnf -h db -u root -e "SHOW DATABASES;"'  # verify DB is reachable by DNS alias
 ```
 
 Expected: list of databases including `information_schema`.
 
+The MariaDB 11.x images ship the clients only under their `mariadb*` names (`mariadb`, `mariadb-admin`, `mariadb-dump`). The old `mysql`, `mysqladmin` and `mysqldump` names do not exist in `mariadb:11.8`, so `sh: mysql: not found` means you copied an old command.
 
-[↑ Go to TOC](#table-of-contents)
+
+[↑ Back to TOC](#table-of-contents)
 
 ## First Data (Required)
 
@@ -232,9 +265,9 @@ Create test data so you have something meaningful to back up and restore.
 
 ```bash
 podman run --rm --network capnet --secret mariadb_root_password \
-  docker.io/library/mariadb:11 sh -lc \
+  docker.io/library/mariadb:11.8 sh -lc \
   'umask 077; printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password)" > /tmp/client.cnf; \
-   mysql --defaults-extra-file=/tmp/client.cnf -h db -u root -e "
+   mariadb --defaults-extra-file=/tmp/client.cnf -h db -u root -e "
      CREATE DATABASE IF NOT EXISTS cap;
      CREATE TABLE IF NOT EXISTS cap.t1 (id INT PRIMARY KEY, label VARCHAR(80));
      INSERT IGNORE INTO cap.t1 VALUES (1, '"'"'first row'"'"');
@@ -246,7 +279,7 @@ podman run --rm --network capnet --secret mariadb_root_password \
 Expected: a two-row result set.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Optional: Scheduled Backups
 
@@ -262,7 +295,7 @@ systemctl --user enable --now cap-backup.timer
 Run the required backup section once before you trust the timer. The timer runs daily; edit `OnCalendar=` to change that.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Backup and Restore (Required)
 
@@ -270,7 +303,7 @@ Run the required backup section once before you trust the timer. The timer runs 
 
 ```mermaid
 flowchart LR
-    DB["MariaDB<br/>(cap-mariadb)"] -->|"mysqldump via capnet"| BJ["Backup Job Container<br/>(cap-backup.service)"]
+    DB["MariaDB<br/>(cap-mariadb)"] -->|"mariadb-dump via capnet"| BJ["Backup Job Container<br/>(cap-backup.service)"]
     BJ -->|"writes all-<timestamp>.sql"| BV["cap-backups volume"]
     BV -->|"copy out for offsite"| HOST["Host filesystem<br/>(optional export)"]
     HOST -->|"restore on disaster"| DB2["Fresh MariaDB<br/>container"]
@@ -293,14 +326,18 @@ Find the newest backup file:
 podman run --rm -v cap_backups:/backups docker.io/library/alpine:latest sh -lc 'ls -1t /backups | head -5'  # list newest backup files
 ```
 
-Export a backup file to the host (optional):
+Export a backup file to the host (optional). The dump holds every row of your data, so keep it private: write it under your home directory with `umask 077` (mode `0600`), not to a shared `/tmp`:
 
 ```bash
-BACKUP_FILE="all-$(date +%Y%m%d%H%M%S).sql"
+umask 077                                  # new files: owner read/write only
+mkdir -p ~/cap-backups
+BACKUP_FILE="all-$(date -u +%Y%m%dT%H%M%SZ).sql"  # UTC timestamp, same style as the backup job
 podman run --rm -v cap_backups:/backups docker.io/library/alpine:latest \
-  sh -lc "cat /backups/\$(ls -1t /backups | head -1)" > "/tmp/${BACKUP_FILE}"  # export backup to host
-echo "Saved: /tmp/${BACKUP_FILE}"  # confirm export
+  sh -lc 'cat "/backups/$(ls -1t /backups | head -1)"' > ~/cap-backups/"${BACKUP_FILE}"  # export newest backup
+ls -l ~/cap-backups/"${BACKUP_FILE}"       # -rw------- expected
 ```
+
+Run the `umask` in a subshell or a new terminal if you do not want it for the rest of your session.
 
 ### Restore (Manual)
 
@@ -310,18 +347,18 @@ Pick the backup file name from the list above, then restore:
 BACKUP_FILE=all-<timestamp>.sql  # replace with actual filename
 
 podman run --rm --network capnet -v cap_backups:/backups --secret mariadb_root_password \
-  docker.io/library/mariadb:11 sh -lc \
+  docker.io/library/mariadb:11.8 sh -lc \
   'umask 077; printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password)" > /tmp/client.cnf; \
-   mysql --defaults-extra-file=/tmp/client.cnf -h db -u root < "/backups/'"$BACKUP_FILE"'"'  # restore from backup file
+   mariadb --defaults-extra-file=/tmp/client.cnf -h db -u root < "/backups/'"$BACKUP_FILE"'"'  # restore from backup file
 ```
 
 Verify the data is present after restore:
 
 ```bash
 podman run --rm --network capnet --secret mariadb_root_password \
-  docker.io/library/mariadb:11 sh -lc \
+  docker.io/library/mariadb:11.8 sh -lc \
   'umask 077; printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password)" > /tmp/client.cnf; \
-   mysql --defaults-extra-file=/tmp/client.cnf -h db -u root -e "SELECT * FROM cap.t1;"'  # verify restored data
+   mariadb --defaults-extra-file=/tmp/client.cnf -h db -u root -e "SELECT * FROM cap.t1;"'  # verify restored data
 ```
 
 ### Testing Restore on a Clean Volume (Advanced)
@@ -336,14 +373,14 @@ podman run -d --name test-db --network capnet \
   -v cap-restore-test:/var/lib/mysql \
   --secret mariadb_root_password \
   -e MARIADB_ROOT_PASSWORD_FILE=/run/secrets/mariadb_root_password \
-  docker.io/library/mariadb:11  # start temporary test DB
+  docker.io/library/mariadb:11.8  # start temporary test DB
 
 podman run --rm --network capnet --secret mariadb_root_password \
-  docker.io/library/mariadb:11 sh -lc '
+  docker.io/library/mariadb:11.8 sh -lc '
     umask 077
     printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password)" > /tmp/client.cnf
     for i in $(seq 1 60); do
-      mysqladmin --defaults-extra-file=/tmp/client.cnf ping -h test-db --silent && exit 0
+      mariadb-admin --defaults-extra-file=/tmp/client.cnf ping -h test-db --silent && exit 0
       sleep 2
     done
     echo "test-db did not accept connections" >&2
@@ -353,15 +390,15 @@ podman run --rm --network capnet --secret mariadb_root_password \
 # Restore the backup into test-db
 BACKUP_FILE=all-<timestamp>.sql
 podman run --rm --network capnet -v cap_backups:/backups --secret mariadb_root_password \
-  docker.io/library/mariadb:11 sh -lc \
+  docker.io/library/mariadb:11.8 sh -lc \
   'umask 077; printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password)" > /tmp/client.cnf; \
-   mysql --defaults-extra-file=/tmp/client.cnf -h test-db -u root < "/backups/'"$BACKUP_FILE"'"'  # restore into test DB
+   mariadb --defaults-extra-file=/tmp/client.cnf -h test-db -u root < "/backups/'"$BACKUP_FILE"'"'  # restore into test DB
 
 # Verify
 podman run --rm --network capnet --secret mariadb_root_password \
-  docker.io/library/mariadb:11 sh -lc \
+  docker.io/library/mariadb:11.8 sh -lc \
   'umask 077; printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password)" > /tmp/client.cnf; \
-   mysql --defaults-extra-file=/tmp/client.cnf -h test-db -u root -e "SELECT * FROM cap.t1;"'  # verify test DB data
+   mariadb --defaults-extra-file=/tmp/client.cnf -h test-db -u root -e "SELECT * FROM cap.t1;"'  # verify test DB data
 
 # Cleanup test resources
 podman rm -f test-db  # remove test container
@@ -371,7 +408,7 @@ podman volume rm cap-restore-test  # remove test volume
 This pattern is called **restore-to-alternate** and proves your backup is actually usable before you ever need it in production.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Upgrade and Rollback (Required)
 
@@ -380,7 +417,7 @@ This pattern is called **restore-to-alternate** and proves your backup is actual
 ```mermaid
 flowchart TD
     A(["Current: digest v1"]) --> B["Record current digest<br/>podman image inspect Digest"]
-    B --> C["Pull new image<br/>podman pull mariadb:11"]
+    B --> C["Pull new image<br/>podman pull mariadb:11.8"]
     C --> D["Get new digest<br/>podman images --digests"]
     D --> E["Edit .container unit<br/>Image=...@sha256:newdigest"]
     E --> F["daemon-reload + restart"]
@@ -393,15 +430,21 @@ flowchart TD
 
 ### Record Current Image Digests (Before Any Upgrade)
 
-`podman inspect` on the container prints the tag you started (`docker.io/library/mariadb:11`), not a manifest digest. Inspect the image:
+Record, for each image, the digest you will pin and the image ID the running container uses:
 
 ```bash
-DB_DIGEST=$(podman image inspect docker.io/library/mariadb:11 --format '{{.Digest}}')
-UI_DIGEST=$(podman image inspect docker.io/library/adminer:4 --format '{{.Digest}}')
-printf 'mariadb %s\nadminer %s\n' "$DB_DIGEST" "$UI_DIGEST" | tee /tmp/current-digests.txt
+mkdir -p ~/cap-runbook
+DB_DIGEST=$(podman image inspect docker.io/library/mariadb:11.8 --format '{{.Digest}}')
+UI_DIGEST=$(podman image inspect docker.io/library/adminer:5 --format '{{.Digest}}')
+DB_ID=$(podman inspect cap-mariadb --format '{{.Image}}')
+UI_ID=$(podman inspect cap-adminer --format '{{.Image}}')
+printf 'mariadb %s %s\nadminer %s %s\n' "$DB_DIGEST" "$DB_ID" "$UI_DIGEST" "$UI_ID" \
+  | tee ~/cap-runbook/digests-$(date -u +%Y%m%dT%H%M%SZ).txt
 ```
 
 `{{.Digest}}` already includes the `sha256:` prefix. Do this before you change the tag.
+
+Which digest is which: for a multi-architecture image, `podman image inspect --format '{{.Digest}}'` gives the digest of the image index (the tag points at it), while `podman inspect <container> --format '{{.ImageDigest}}'` gives the digest of the single-platform manifest that was pulled. Both appear in `{{.RepoDigests}}` and both can be pinned, but they are different strings. Compare like with like. The image ID (`{{.Image}}` on the container, `{{.Id}}` on the image) is the simplest thing to compare.
 
 ### Pin by Digest in Quadlet Units
 
@@ -436,14 +479,18 @@ systemctl --user restart cap-mariadb.service
 systemctl --user restart cap-adminer.service
 ```
 
-Verify the rollback:
+Verify the rollback on the running container, not on the tag:
 
 ```bash
-podman image inspect docker.io/library/mariadb:11 --format '{{.Digest}}'  # tag digest; the unit line is the pin that rolled back
+podman inspect cap-mariadb --format '{{.ImageName}}'  # the pinned reference: ...mariadb@sha256:<old digest>
+podman inspect cap-mariadb --format '{{.Image}}'      # image ID: must equal the DB_ID you saved
+cat ~/cap-runbook/digests-*.txt                       # the values from before the upgrade
 ```
 
+`podman image inspect docker.io/library/mariadb:11.8` is no proof: it describes whatever the tag points at now, not the image the container runs.
 
-[↑ Go to TOC](#table-of-contents)
+
+[↑ Back to TOC](#table-of-contents)
 
 ## Password Rotation (Required)
 
@@ -475,17 +522,24 @@ unset P  # clear from memory
 
 ### Step 2 — Change the Password in MariaDB (While Old One Is Still Active)
 
+The official image creates two root accounts, `root@'%'` (network logins such as `-h db`) and `root@localhost` (logins inside the DB container). Change both, or the old password keeps working for one of them.
+
 ```bash
 podman run --rm --network capnet \
   --secret mariadb_root_password \
   --secret mariadb_root_password_v2 \
-  docker.io/library/mariadb:11 sh -lc '
+  docker.io/library/mariadb:11.8 sh -lc '
     umask 077
     printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password)" > /tmp/client.cnf
     new=$(cat /run/secrets/mariadb_root_password_v2)
-    mysql --defaults-extra-file=/tmp/client.cnf -h db -u root -e "ALTER USER \"root\"@\"%\" IDENTIFIED BY \"${new}\"; FLUSH PRIVILEGES;"
-  '  # change password in DB using both old and new secrets
+    mariadb --defaults-extra-file=/tmp/client.cnf -h db <<EOF
+SET PASSWORD FOR "root"@"%" = PASSWORD("$new");
+SET PASSWORD FOR "root"@"localhost" = PASSWORD("$new");
+EOF
+  '  # change both root passwords; SQL goes in on stdin
 ```
+
+The old password reaches `mariadb` through the `client.cnf` file and the SQL with the new password through standard input (a here-document). Neither appears on a command line, so neither shows up in `ps` or `/proc/<pid>/cmdline`. Do not use `-p<password>` or `-e "... IDENTIFIED BY ..."` for this. `SET PASSWORD` takes effect at once; `FLUSH PRIVILEGES` is not needed.
 
 ### Step 3 — Update Both Quadlet Units to Reference the New Secret
 
@@ -512,9 +566,9 @@ The backup unit picks up `Secret=` on its next start. It is a oneshot, so you do
 
 ```bash
 podman run --rm --network capnet --secret mariadb_root_password_v2 \
-  docker.io/library/mariadb:11 sh -lc \
+  docker.io/library/mariadb:11.8 sh -lc \
   'umask 077; printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password_v2)" > /tmp/client.cnf; \
-   mysql --defaults-extra-file=/tmp/client.cnf -h db -u root -e "SELECT 1;"'  # verify new password works
+   mariadb --defaults-extra-file=/tmp/client.cnf -h db -u root -e "SELECT 1;"'  # verify new password works
 ```
 
 ### Step 6 — Remove Old Secret Only After Verification
@@ -524,7 +578,7 @@ podman secret rm mariadb_root_password  # remove old secret after confirmed rota
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Operations Runbook
 
@@ -532,29 +586,29 @@ Keep this as a living document for your stack. A runbook that is never tested is
 
 | Operation | Commands | Validation |
 |-----------|----------|------------|
-| **First deploy** | Copy units, `systemctl --user daemon-reload`, `systemctl --user start` | `systemctl --user status`, `curl 127.0.0.1:8082` |
+| **First deploy** | `podman quadlet install --application capstone ...` (or copy units + `systemctl --user daemon-reload`), `systemctl --user start` | `systemctl --user status`, `curl 127.0.0.1:10122` |
 | **After reboot** | Automatic (linger + `WantedBy=default.target`) | `systemctl --user status`, check data |
 | **Tail logs** | `journalctl --user -fu cap-mariadb.service` | — |
 | **Manual backup** | `systemctl --user start cap-backup.service` | `ls` in `cap_backups` volume |
 | **Restore backup** | See "Restore" section | `SELECT *` to confirm row count |
-| **Upgrade image** | Edit digest in unit, `systemctl --user daemon-reload`, `systemctl --user restart` | `podman image inspect --format '{{.Digest}}'` |
-| **Rollback image** | Restore old digest, `systemctl --user daemon-reload`, `systemctl --user restart` | unit `Image=` matches the saved digest |
-| **Rotate password** | 6-step rotation procedure above | `mysql -u root` with new secret |
-| **Full teardown** | `systemctl --user stop` + `podman volume rm` | — |
+| **Upgrade image** | Edit digest in unit, `systemctl --user daemon-reload`, `systemctl --user restart` | `podman inspect cap-mariadb --format '{{.ImageName}} {{.Image}}'` |
+| **Rollback image** | Restore old digest, `systemctl --user daemon-reload`, `systemctl --user restart` | container image ID equals the saved ID |
+| **Rotate password** | 6-step rotation procedure above | `mariadb -u root` with new secret |
+| **Full teardown** | `systemctl --user stop` the services, `podman quadlet rm --recursive capstone`, then `podman volume rm mariadb_data cap_backups` and `podman secret rm` (data loss) | `podman quadlet list`, `podman volume ls` |
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Notes
 
 - Password rotation often implies updating both the Podman secret and the DB user credentials in the correct order.
 - Keep the old password available until the new one is verified.
 - `WantedBy=default.target` (set in the `[Install]` section of `.container` units) is what causes systemd to auto-start the service on boot.
-- The backup container uses `mysqldump` — it is a logical backup (SQL text). It is suitable for small-to-medium databases. For large databases, consider volume-level snapshots.
+- The backup container uses `mariadb-dump` — it is a logical backup (SQL text). It is suitable for small-to-medium databases. For large databases, consider volume-level snapshots.
 - Always test restore on a **separate volume** before you need it in an emergency.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Checkpoint
 
@@ -567,7 +621,7 @@ You have completed the capstone when:
 - [ ] You have completed a full password rotation and confirmed login with the new password.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Quick Quiz
 
@@ -582,18 +636,21 @@ You have completed the capstone when:
 5. A teammate says "I'll back up the volume directory directly using `cp -r`." What problem might arise with this approach for a running database?
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Further Reading
 
 - `podman-secret(1)`: https://docs.podman.io/en/latest/markdown/podman-secret.1.html
-- Quadlet and Podman systemd integration: https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html
-- MariaDB logical backup (`mysqldump`): https://mariadb.com/kb/en/mysqldump/
+- Quadlet and Podman systemd integration: https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html (Podman 6 per-type pages: `podman-container.unit(5)`, `podman-network.unit(5)`, `podman-volume.unit(5)`)
+- `podman-quadlet-install(1)`: https://docs.podman.io/en/latest/markdown/podman-quadlet-install.1.html
+- MariaDB logical backup (`mariadb-dump`): https://mariadb.com/kb/en/mariadb-dump/
 - Adminer project docs: https://www.adminer.org/
 - systemd timers: https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html
 - `loginctl enable-linger`: https://www.freedesktop.org/software/systemd/man/latest/loginctl.html
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

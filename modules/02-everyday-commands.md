@@ -22,7 +22,7 @@
 - [Further Reading](#further-reading)
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Learning Goals
 
@@ -34,7 +34,7 @@
 - Format `podman ps` and `podman inspect` output for scripts.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## The Container Lifecycle
 
@@ -63,7 +63,7 @@ Key states:
 This is why `podman ps` without `-a` shows nothing after a container exits — the state still exists, just stopped. Use `podman ps -a` to see all containers.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Core Commands
 
@@ -102,14 +102,14 @@ podman exec -it sleep1 sh  # interactive shell inside running container
 
 Tip: if the image doesn't have `sh`, try `bash`. For minimal images (Alpine uses `ash`), `sh` works. For distroless images, you may need an ephemeral debug container.
 
-**Stop, start, and remove:**
+**Stop and start:**
 
 ```bash
 podman stop sleep1    # graceful stop (SIGTERM, then SIGKILL after timeout)
 podman start sleep1   # restart a stopped container (reuses same writable layer)
-podman rm sleep1      # remove a stopped container
-podman rm -f sleep1   # force-remove (stops if running, then removes)
 ```
+
+`podman stop` takes about 10 seconds here and prints a warning that SIGTERM failed. `sleep` runs as PID 1 in the container and has no SIGTERM handler, so the kernel ignores the signal and Podman falls back to SIGKILL after the default 10-second timeout.
 
 **Wait for a container to exit:**
 
@@ -117,14 +117,24 @@ podman rm -f sleep1   # force-remove (stops if running, then removes)
 podman wait sleep1   # blocks until container exits, prints exit code
 ```
 
+`podman wait` blocks while `sleep1` runs. Open a second terminal and run `podman stop sleep1`. The first terminal then prints `137` (128 + 9, killed by SIGKILL).
+
 **Inspect exit code:**
 
 ```bash
-podman inspect sleep1 --format '{{.State.ExitCode}}'  # get last exit code
+podman inspect sleep1 --format '{{.State.ExitCode}}'  # get last exit code: 137
 ```
 
+The next section needs `sleep1` running again:
 
-[↑ Go to TOC](#table-of-contents)
+```bash
+podman start sleep1   # running again for the inspect and debug steps
+```
+
+Removing comes at the end of the next section: `podman rm sleep1` removes a stopped container, and `podman rm -f sleep1` stops and removes a running one.
+
+
+[↑ Back to TOC](#table-of-contents)
 
 ## Useful Flags (Learn These Early)
 
@@ -136,7 +146,7 @@ podman inspect sleep1 --format '{{.State.ExitCode}}'  # get last exit code
 | `-it` | Interactive + TTY | `podman run -it docker.io/library/alpine:latest sh` |
 | `-e KEY=VALUE` | Environment variable | Avoid for secrets |
 | `-v name:/path` | Mount named volume | `-v dbdata:/var/lib/mysql` |
-| `-p host:container` | Publish port | `-p 8080:80` |
+| `-p host:container` | Publish port | `-p 10120:80` |
 | `--network <net>` | Join a network | `--network mynet` |
 | `--user <uid[:gid]>` | Run as specific user | `--user 1001:1001` |
 | `--secret <name>` | Mount a Podman secret | `--secret db_password` |
@@ -148,7 +158,7 @@ podman inspect sleep1 --format '{{.State.ExitCode}}'  # get last exit code
 Mnemonic: **"D-NAME-IT: Detach, Name, Interactive, Env, Volume, Publish, Network, User, Secret"**
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Inspecting and Debugging
 
@@ -173,7 +183,7 @@ podman inspect sleep1 --format '{{.NetworkSettings.IPAddress}}'  # empty on the 
 podman inspect sleep1 --format '{{json .HostConfig}}'      # host config as JSON
 ```
 
-On the default rootless network, `.NetworkSettings.IPAddress` is empty. An address appears under `.NetworkSettings.Networks` only after the container joins a user-defined bridge. Module 6 covers that. Do not treat the empty field as "the container has no IP."
+On the default rootless network (pasta), `.NetworkSettings.IPAddress` is empty and `.NetworkSettings.Networks` is `null`. An address appears under `.NetworkSettings.Networks` only after the container joins a bridge network such as `podman` or a user-defined one. Module 6 covers that. Do not treat the empty field as "the container has no IP."
 
 **Check what ports are published:**
 
@@ -202,8 +212,14 @@ podman run --rm --network container:sleep1 docker.io/library/busybox:latest nets
 podman run --rm --pid container:sleep1 docker.io/library/busybox:latest ps  # share PID namespace
 ```
 
+**Cleanup:**
 
-[↑ Go to TOC](#table-of-contents)
+```bash
+podman rm -f sleep1   # force-remove (stops if running, then removes)
+```
+
+
+[↑ Back to TOC](#table-of-contents)
 
 ## Lab: The Writable Layer Is Not Persistence
 
@@ -255,7 +271,7 @@ podman rm scratch  # clean up
 **The lesson**: `podman stop` preserves state; `podman rm` destroys it. To persist data across container replacements, use **named volumes** (Module 5).
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Lab: Name Your Containers
 
@@ -272,9 +288,11 @@ podman ps  # both should be listed
 **Step 2: Reference by name in exec:**
 
 ```bash
-podman exec worker-a hostname  # prints worker-a (container hostname defaults to container name)
-podman exec worker-b hostname  # prints worker-b
+podman exec worker-a hostname  # prints a 12-character container ID, e.g. 7d761047daab
+podman exec worker-b hostname  # prints worker-b's container ID
 ```
+
+`exec` finds the container by name, but the hostname inside is the short container ID, not the name. Pass `--hostname worker-a` on `podman run` if the container should see its name. DNS names on a user-defined network use the container name either way (Module 6).
 
 **Step 3: Try to reuse a name and observe the error:**
 
@@ -293,7 +311,7 @@ podman rm -f worker-a worker-b  # stop and remove both
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Lab: Exit Codes and Restart Behavior
 
@@ -344,7 +362,7 @@ echo "Exit code: $?"  # expected: 137
 Writing a file under `/tmp` uses the writable layer, not anonymous memory, so it often does not trip `memory.max`. Doubling a shell string does.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Formatting Output
 
@@ -375,7 +393,7 @@ podman images --digests --format '{{.Repository}}\t{{.Digest}}'         # show d
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Cleaning Up Without Nuking Your System
 
@@ -414,6 +432,10 @@ podman image prune -a -f      # removes ALL images not referenced by a container
 podman system prune -f        # remove stopped containers, unused networks, dangling images
 ```
 
+`--volumes` adds unused volumes to a system prune. Volumes are where data lives, so add it only on purpose.
+
+> **Changed in Podman 6:** `podman volume prune` removes only **anonymous** volumes. Add `--all` to also remove unused named volumes, which is what `volume prune` did on Podman 5.x. See [Appendix 95](95-podman-6-changes.md).
+
 **Check disk usage before pruning:**
 
 ```bash
@@ -423,7 +445,7 @@ podman system df              # show disk usage breakdown: images, containers, v
 Rule of thumb: `container prune` is safe to run daily. `image prune -a` should be deliberate.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Checkpoint
 
@@ -434,7 +456,7 @@ Rule of thumb: `container prune` is safe to run daily. `image prune -a` should b
 - You can format `podman ps` output for scripts.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Quick Quiz
 
@@ -451,7 +473,7 @@ Rule of thumb: `container prune` is safe to run daily. `image prune -a` should b
 6) A container is on a user-defined network. How do you print its IP without `podman exec`? Why is `.NetworkSettings.IPAddress` the wrong field on the default rootless network?
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Further Reading
 
@@ -463,6 +485,8 @@ Rule of thumb: `container prune` is safe to run daily. `image prune -a` should b
 - Go template formatting: https://pkg.go.dev/text/template
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

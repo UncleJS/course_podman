@@ -27,7 +27,7 @@ podman stop <name>                                  # stop a running container
 podman rm -f <name>                                  # force remove container
 ```
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Images
 
@@ -47,24 +47,31 @@ podman rmi <image>                                   # remove an image from loca
 podman image prune          # dangling images only; -a removes unused images
 podman system prune         # stopped containers, unused networks, dangling images; not volumes
 podman system prune --volumes  # also unused volumes (data loss)
-podman builder prune        # remove build cache (if supported)
+podman volume prune --dry-run  # list what a volume prune would remove (Podman 6)
+podman volume prune         # unused anonymous volumes only (Podman 6); --all adds named volumes
+podman image prune --build-cache  # also remove RUN --mount=type=cache build caches
 ```
 
-[↑ Go to TOC](#table-of-contents)
+> **Changed in Podman 6:** `podman volume prune` no longer removes named volumes unless you pass `--all`. On Podman 5.x it removed every unused volume. See [Appendix 95](../modules/95-podman-6-changes.md).
+
+```bash
+```
+
+[↑ Back to TOC](#table-of-contents)
 
 ## Port Publishing
 
 ```bash
-podman run -d -p 8080:80 <image>                  # all interfaces
-podman run -d -p 127.0.0.1:8080:80 <image>        # loopback only
-podman run -d -p 8080:80 -p 8443:443 <image>      # multiple ports
-podman run -d -p 5053:53/udp <image>              # UDP port
-podman run -d -p 80 <image>                       # random host port
+podman run -d -p 127.0.0.1:10120:80 <image>       # loopback only (course default)
+podman run -d -p 10120:80 <image>                 # all interfaces: reachable from the LAN
+podman run -d -p 127.0.0.1:10120:80 -p 127.0.0.1:10128:443 <image>  # multiple ports
+podman run -d -p 127.0.0.1:10124:53/udp <image>   # UDP port
+podman run -d -p 127.0.0.1::80 <image>            # random host port (outside 10120-10128)
 podman port <name>                                # show active port mappings
 podman inspect <name> --format '{{json .NetworkSettings.Ports}}'  # show raw port mapping JSON
 ```
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Networks
 
@@ -73,12 +80,16 @@ podman inspect <name> --format '{{json .NetworkSettings.Ports}}'  # show raw por
 podman network create <net>                                 # create a user-defined network
 podman network create --internal <net>                          # no outbound access
 podman network create --subnet 172.28.0.0/24 --gateway 172.28.0.1 <net>  # create a network
+podman network create --opt isolate=false <net>             # allow traffic to other non-isolated networks (Podman 5.x behaviour)
 podman network ls                                          # list networks
 podman network inspect <net>                               # show network details
 podman network rm <net>                                    # remove the network
+podman network rm -i <net>                                 # no error if it is already gone (6.1+)
+podman network rm -f <net>                                 # also remove containers using it
 
 # Connect / disconnect a running container
 podman network connect <net> <name>                         # attach an existing container
+podman network connect --alias <alias> <net> <name>         # attach with a DNS alias on that network
 podman network disconnect <net> <name>                      # detach an existing container
 
 # Which networks is a container on?
@@ -100,7 +111,7 @@ podman run --rm --network <net> docker.io/library/alpine:latest sh -lc 'getent h
 podman ps -q | xargs -I{} podman inspect {} --format '{{.Name}}: {{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}'  # list containers
 ```
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Volumes
 
@@ -108,28 +119,36 @@ podman ps -q | xargs -I{} podman inspect {} --format '{{.Name}}: {{range .Networ
 podman volume create <vol>  # create a volume
 podman volume ls  # list volumes
 podman volume inspect <vol>  # inspect a volume
+podman volume rename <old> <new>  # rename an unused volume (6.1+)
+podman volume rm <vol>  # remove a volume and its data
 ```
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Pods
 
 ```bash
-podman pod create --name <pod> -p 8080:80  # create a pod
+podman pod create --name <pod> -p 127.0.0.1:10120:80  # create a pod (ports go on the pod)
 podman pod ps  # list pods
+podman ps -a --pod  # containers with their pod, including the infra container
+podman kube generate <pod> > pod.yaml  # export as Kubernetes YAML (old name: generate kube)
+podman kube play pod.yaml  # create from Kubernetes YAML (old name: play kube)
 podman pod rm -f <pod>                               # stop and remove pod + containers
 ```
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Secrets
 
 ```bash
 podman secret create <name> -  # create a secret
 podman secret ls  # list secrets
-podman run --secret <name> <image>  # run a container
+podman run --secret <name> <image>  # mounted at /run/secrets/<name>, mode 0444
+podman secret rm -i <name>  # remove; -i ignores a missing secret
 ```
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

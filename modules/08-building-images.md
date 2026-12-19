@@ -9,23 +9,63 @@
 
 - [Learning Goals](#learning-goals)
 - [Minimum Path (If You Are Short on Time)](#minimum-path-if-you-are-short-on-time)
-- [1  Images, Layers, and the Build Mental Model](#1-images-layers-and-the-build-mental-model)
-- [2  `podman build` Fundamentals](#2-podman-build-fundamentals)
-- [3  Containerfile Instructions: The Practical Subset](#3-containerfile-instructions-the-practical-subset)
-- [4  Lab A: Build a Tiny HTTP Image (Warm-Up)](#4-lab-a-build-a-tiny-http-image-warm-up)
-- [5  Build Context Hygiene (The Most Common Image Leak)](#5-build-context-hygiene-the-most-common-image-leak)
-- [6  Running as Non-Root (Image-Level Least Privilege)](#6-running-as-non-root-image-level-least-privilege)
-- [7  Multi-Stage Builds (Small Images, Fast Builds)](#7-multi-stage-builds-small-images-fast-builds)
-- [8  Caching: Make Rebuilds Fast](#8-caching-make-rebuilds-fast)
-- [9  `ARG`, `ENV`, and Configuration](#9-arg-env-and-configuration)
-- [10  Secrets and Private Dependencies (Build-Time)](#10-secrets-and-private-dependencies-build-time)
-- [11  Labels, Metadata, and Image Introspection](#11-labels-metadata-and-image-introspection)
-- [12  Tagging, Digests, and Promotion](#12-tagging-digests-and-promotion)
-- [13  Pushing Images to a Registry](#13-pushing-images-to-a-registry)
-- [14  Testing the Image You Built](#14-testing-the-image-you-built)
-- [15  Troubleshooting Builds (Common Failures)](#15-troubleshooting-builds-common-failures)
-- [16  Cleanup: Keep Your Machine Healthy](#16-cleanup-keep-your-machine-healthy)
-- [17  Extended Lab: A Small "Real" Service Image](#17-extended-lab-a-small-real-service-image)
+- [1 Images, Layers, and the Build Mental Model](#1-images-layers-and-the-build-mental-model)
+- [2 `podman build` Fundamentals](#2-podman-build-fundamentals)
+  - [2.1 Basic Build](#21-basic-build)
+  - [2.2 Naming: Why `localhost/` Is Used in Labs](#22-naming-why-localhost-is-used-in-labs)
+  - [2.3 What Builds What](#23-what-builds-what)
+- [3 Containerfile Instructions: The Practical Subset](#3-containerfile-instructions-the-practical-subset)
+  - [3.1 `COPY` vs `ADD`](#31-copy-vs-add)
+  - [3.2 Shell Form vs Exec Form](#32-shell-form-vs-exec-form)
+  - [3.3 `ENTRYPOINT` vs `CMD`](#33-entrypoint-vs-cmd)
+  - [3.4 `EXPOSE` Does Not Publish Ports](#34-expose-does-not-publish-ports)
+- [4 Lab A: Build a Tiny HTTP Image (Warm-Up)](#4-lab-a-build-a-tiny-http-image-warm-up)
+- [5 Build Context Hygiene (The Most Common Image Leak)](#5-build-context-hygiene-the-most-common-image-leak)
+  - [5.1 Use `.containerignore`](#51-use-containerignore)
+  - [5.2 Prefer Explicit Copies](#52-prefer-explicit-copies)
+- [6 Running as Non-Root (Image-Level Least Privilege)](#6-running-as-non-root-image-level-least-privilege)
+  - [6.1 The Three Places You Usually Need Write Access](#61-the-three-places-you-usually-need-write-access)
+  - [6.2 Pattern: Create a User and Own the App Directory](#62-pattern-create-a-user-and-own-the-app-directory)
+  - [6.3 Lab B: Verify Non-Root Actually Works](#63-lab-b-verify-non-root-actually-works)
+- [7 Multi-Stage Builds (Small Images, Fast Builds)](#7-multi-stage-builds-small-images-fast-builds)
+  - [7.1 Lab C (Optional): Provided Go Multi-Stage Example](#71-lab-c-optional-provided-go-multi-stage-example)
+  - [7.2 Pattern: Build Dependencies First, Copy Source Later](#72-pattern-build-dependencies-first-copy-source-later)
+  - [7.3 Example Pattern: Bun App (Build + Runtime)](#73-example-pattern-bun-app-build--runtime)
+  - [7.4 Example Pattern: Static Web Build (Build Stage + nginx)](#74-example-pattern-static-web-build-build-stage--nginx)
+- [8 Caching: Make Rebuilds Fast](#8-caching-make-rebuilds-fast)
+  - [8.1 Common Cache-Busters](#81-common-cache-busters)
+  - [8.2 Linux Packages: One Layer, Clean Up](#82-linux-packages-one-layer-clean-up)
+  - [8.3 Use Stage Targets for Faster Debugging](#83-use-stage-targets-for-faster-debugging)
+- [9 `ARG`, `ENV`, and Configuration](#9-arg-env-and-configuration)
+  - [9.1 `ARG` Is Build-Time](#91-arg-is-build-time)
+  - [9.2 `ENV` Is Runtime Default](#92-env-is-runtime-default)
+  - [9.3 Do Not Put Secrets in `ARG` or `ENV`](#93-do-not-put-secrets-in-arg-or-env)
+- [10 Secrets and Private Dependencies (Build-Time)](#10-secrets-and-private-dependencies-build-time)
+  - [10.1 Build Secrets (`--secret` + `RUN --mount=type=secret`)](#101-build-secrets---secret--run---mounttypesecret)
+  - [10.2 Safe Fallback: Fetch in CI, Copy Artifacts](#102-safe-fallback-fetch-in-ci-copy-artifacts)
+- [11 Labels, Metadata, and Image Introspection](#11-labels-metadata-and-image-introspection)
+- [12 Tagging, Digests, and Promotion](#12-tagging-digests-and-promotion)
+  - [12.1 Tags Are Mutable](#121-tags-are-mutable)
+  - [12.2 Digests Are Immutable](#122-digests-are-immutable)
+  - [12.3 A Simple Promotion Flow](#123-a-simple-promotion-flow)
+- [13 Pushing Images to a Registry](#13-pushing-images-to-a-registry)
+  - [13.1 Login](#131-login)
+  - [13.2 Tag for the Registry Namespace](#132-tag-for-the-registry-namespace)
+  - [13.3 Push](#133-push)
+  - [13.4 Pull and Verify](#134-pull-and-verify)
+- [14 Testing the Image You Built](#14-testing-the-image-you-built)
+  - [14.1 Smoke Test](#141-smoke-test)
+  - [14.2 Confirm Effective User](#142-confirm-effective-user)
+  - [14.3 Healthcheck (If You Define One)](#143-healthcheck-if-you-define-one)
+- [15 Troubleshooting Builds (Common Failures)](#15-troubleshooting-builds-common-failures)
+  - [15.1 `COPY failed: file not found in build context`](#151-copy-failed-file-not-found-in-build-context)
+  - [15.2 Permission Errors in `RUN` Steps](#152-permission-errors-in-run-steps)
+  - [15.3 Container Starts Then Exits Immediately](#153-container-starts-then-exits-immediately)
+  - [15.4 `exec format error`](#154-exec-format-error)
+  - [15.5 Huge Images](#155-huge-images)
+- [16 Cleanup: Keep Your Machine Healthy](#16-cleanup-keep-your-machine-healthy)
+- [17 Extended Lab: A Small "Real" Service Image](#17-extended-lab-a-small-real-service-image)
+  - [17.1 Create a Small App](#171-create-a-small-app)
 - [Checkpoint](#checkpoint)
 - [Quick Quiz](#quick-quiz)
 - [Further Reading](#further-reading)
@@ -42,7 +82,7 @@ The focus is Podman-first: `podman build`, `podman image`, `podman push`.
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Learning Goals
 
@@ -56,7 +96,7 @@ By the end of this module you will be able to:
 - Debug common build and runtime failures (missing files, permissions, wrong arch).
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Minimum Path (If You Are Short on Time)
 
@@ -68,7 +108,7 @@ By the end of this module you will be able to:
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 1 Images, Layers, and the Build Mental Model
 
@@ -111,7 +151,7 @@ Terminology:
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 2 `podman build` Fundamentals
 
@@ -156,7 +196,7 @@ You do not need to become a Buildah expert, but this matters when you search for
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 3 Containerfile Instructions: The Practical Subset
 
@@ -222,13 +262,13 @@ CMD ["/app/server"]
 Publishing is runtime:
 
 ```bash
-podman run -p 8080:8080 localhost/myapp:1  # run a container
+podman run -d -p 127.0.0.1:10120:8080 localhost/myapp:1  # publish container port 8080 on host port 10120
 ```
 
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 4 Lab A: Build a Tiny HTTP Image (Warm-Up)
 
@@ -242,7 +282,7 @@ cd ./image-lab  # change directory
 Create `index.html`:
 
 ```bash
-printf '%s\n' '<h1>Hello from Podman</h1>' > index.html  # print text without trailing newline
+printf '%s\n' '<h1>Hello from Podman</h1>' > index.html  # write one line, ending in a newline
 ```
 
 Create `Containerfile`:
@@ -256,13 +296,14 @@ Build and run:
 
 ```bash
 podman build -t localhost/hello-nginx:1 .  # build an image
-podman run --rm -p 8080:80 localhost/hello-nginx:1  # run a container
+podman run -d --rm --name hello-nginx -p 127.0.0.1:10120:80 localhost/hello-nginx:1  # -d: run in the background
 ```
 
-Verify in another terminal:
+Verify:
 
 ```bash
-curl -sS http://127.0.0.1:8080/  # verify HTTP endpoint
+curl -sS http://127.0.0.1:10120/  # verify HTTP endpoint
+podman stop hello-nginx  # stop it; --rm removes the container
 ```
 
 Inspect the image:
@@ -283,7 +324,7 @@ rm -rf ./image-lab                 # delete the lab directory
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 5 Build Context Hygiene (The Most Common Image Leak)
 
@@ -352,7 +393,7 @@ This prevents accidental inclusion and improves caching.
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 6 Running as Non-Root (Image-Level Least Privilege)
 
@@ -378,7 +419,7 @@ Best practice:
 ### 6.2 Pattern: Create a User and Own the App Directory
 
 ```Dockerfile
-FROM docker.io/library/alpine:3.20
+FROM docker.io/library/alpine:3.24
 
 RUN addgroup -S app && adduser -S -G app app \
  && mkdir -p /app && chown app:app /app
@@ -400,7 +441,7 @@ mkdir -p ./nonroot-lab  # create directory
 cd ./nonroot-lab  # change directory
 
 cat > Containerfile <<'EOF'
-FROM docker.io/library/alpine:3.20
+FROM docker.io/library/alpine:3.24
 
 RUN addgroup -S app && adduser -S -G app app \
  && mkdir -p /app && chown app:app /app
@@ -422,7 +463,7 @@ rm -rf ./nonroot-lab            # delete the lab directory
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 7 Multi-Stage Builds (Small Images, Fast Builds)
 
@@ -440,7 +481,7 @@ Key properties:
 ```mermaid
 flowchart LR
     subgraph "Stage 1: build"
-        B1["FROM golang:1.22 AS build"]
+        B1["FROM golang:1.27-alpine AS build"]
         B2["COPY source code"]
         B3["RUN go build -o /app/server"]
     end
@@ -470,8 +511,9 @@ Build and run:
 
 ```bash
 podman build -t localhost/hello-go:1 examples/build/hello-go  # build an image
-podman run --rm -p 8085:8080 localhost/hello-go:1  # run a container
-curl -sS http://127.0.0.1:8085/  # verify HTTP endpoint
+podman run -d --rm --name hello-go -p 127.0.0.1:10125:8080 localhost/hello-go:1  # -d: run in the background so curl can run
+curl -sS http://127.0.0.1:10125/  # prints: hello from a multi-stage build
+podman stop hello-go  # stop it; --rm removes the container
 ```
 
 Inspect size:
@@ -552,7 +594,7 @@ This keeps Node and build tools out of the runtime image.
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 8 Caching: Make Rebuilds Fast
 
@@ -598,7 +640,7 @@ podman run --rm -it localhost/myapp:build sh  # run a container
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 9 `ARG`, `ENV`, and Configuration
 
@@ -651,7 +693,7 @@ Use runtime secrets (Module 4) or build-time secret mechanisms (next section).
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 10 Secrets and Private Dependencies (Build-Time)
 
@@ -661,19 +703,36 @@ Rules you can rely on:
 - never commit secrets into the build context
 - prefer fetching private dependencies outside the build and copying only artifacts
 
-### 10.1 If Your Podman Supports Build Secrets
+### 10.1 Build Secrets (`--secret` + `RUN --mount=type=secret`)
 
-Some Podman/Buildah versions support `podman build --secret ...`.
+Podman supports build secrets (Podman 4.x and later, including 5.x and 6.x). You pass the secret to `podman build`, and a single `RUN` step mounts it as a file. The file exists only while that `RUN` runs; it is not written to any layer and does not show in `podman history`.
 
-Example shape (do not assume your version supports it):
+Build command:
 
 ```bash
 podman build --secret id=npmrc,src=$HOME/.npmrc -t localhost/private-build:1 .  # build an image
 ```
 
-In a Containerfile, the secret is mounted at build time (not copied into layers).
+Containerfile:
 
-If your version does not support it, use the safe fallback below.
+```Dockerfile
+FROM docker.io/library/node:22-alpine AS build
+WORKDIR /src
+COPY package.json package-lock.json ./
+# The secret is mounted read-only at /root/.npmrc for this RUN only:
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc npm ci
+COPY . ./
+RUN npm run build
+```
+
+Rules:
+
+- The `id` in `--secret id=...` must match the `id` in `--mount=type=secret,id=...`.
+- Without `target=`, the file appears at `/run/secrets/<id>`.
+- Use the secret only in a build stage you do not ship, as in the multi-stage example, when the tool might copy it into its output.
+- Never `ARG` or `ENV` a secret: both are stored in the image config and in `podman history`.
+
+Checked on Podman 6.1.4: the secret file is readable in the `RUN` that mounts it, and absent in the next `RUN` and in the final image.
 
 ### 10.2 Safe Fallback: Fetch in CI, Copy Artifacts
 
@@ -689,7 +748,7 @@ This keeps secrets entirely out of the image build process.
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 11 Labels, Metadata, and Image Introspection
 
@@ -721,7 +780,7 @@ podman image inspect localhost/myapp:1 --format '{{json .Labels}}'  # inspect im
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 12 Tagging, Digests, and Promotion
 
@@ -762,7 +821,7 @@ podman tag localhost/myapp:git-abc123 localhost/myapp:prod  # add another tag/na
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 13 Pushing Images to a Registry
 
@@ -799,7 +858,7 @@ Production habit:
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 14 Testing the Image You Built
 
@@ -816,7 +875,9 @@ Minimum checks:
 ### 14.1 Smoke Test
 
 ```bash
-podman run --rm -p 8080:8080 localhost/myapp:1  # run a container
+podman run -d --rm --name myapp-smoke -p 127.0.0.1:10120:8080 localhost/myapp:1  # run in the background
+curl -fsS http://127.0.0.1:10120/ >/dev/null && echo up  # does it answer?
+podman stop myapp-smoke  # stop it; --rm removes the container
 ```
 
 ### 14.2 Confirm Effective User
@@ -848,7 +909,7 @@ podman rm -f hc  # stop and remove the container
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 15 Troubleshooting Builds (Common Failures)
 
@@ -943,7 +1004,7 @@ podman image history localhost/myapp:1  # show image layer history
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 16 Cleanup: Keep Your Machine Healthy
 
@@ -955,22 +1016,29 @@ Useful commands:
 podman images  # list images
 podman ps -a  # list containers
 
-podman image prune        # remove unused images (frees disk)
+podman image prune        # remove dangling images (add -a for every unused image)
 podman container prune    # remove stopped containers
-podman system prune       # remove unused objects (be careful)
+podman system prune       # stopped containers, unused networks, dangling images
 
-# builder-specific cache (if supported)
-podman builder prune      # remove build cache (if supported)
+# build leftovers
+podman system prune --build       # also remove leftover build containers
+podman image prune --build-cache  # remove the persistent cache from RUN --mount=type=cache
 ```
+
+`podman builder prune` is only an alias of `podman image prune`; it does not clear a separate builder cache.
 
 Be careful:
 
-- `podman system prune` can delete data you care about if you store it in unnamed volumes.
+- `podman system prune --volumes` also removes volumes. With `--volumes`, data you keep in unused volumes is gone.
+
+> **Changed in Podman 6:** `podman volume prune` removes only unused **anonymous** volumes by default; `podman volume prune --all` removes unused named volumes too. Don't add `-a` to `system prune` for that: there it means "also remove all unused images". Treat `system prune --volumes` as removing unused volumes, named ones included. See [Appendix 95](95-podman-6-changes.md).
+
+> **Podman 5.x:** `podman volume prune` removes every unused volume, named or anonymous.
 
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 17 Extended Lab: A Small "Real" Service Image
 
@@ -1047,13 +1115,14 @@ Build and run:
 
 ```bash
 podman build -t localhost/svc-lab:1 .  # build an image
-podman run --rm -p 8088:8080 localhost/svc-lab:1  # run a container
+podman run -d --rm --name svc-lab -p 127.0.0.1:10125:8080 localhost/svc-lab:1  # -d: run in the background so curl can run
 ```
 
 Verify:
 
 ```bash
-curl -sS http://127.0.0.1:8088/  # verify HTTP endpoint
+curl -sS http://127.0.0.1:10125/  # verify HTTP endpoint
+podman stop svc-lab  # stop it; --rm removes the container
 ```
 
 Cleanup:
@@ -1067,7 +1136,7 @@ rm -rf ./svc-lab               # delete the lab directory
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Checkpoint
 
@@ -1080,7 +1149,7 @@ rm -rf ./svc-lab               # delete the lab directory
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Quick Quiz
 
@@ -1097,7 +1166,7 @@ rm -rf ./svc-lab               # delete the lab directory
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Further Reading
 
@@ -1107,6 +1176,8 @@ rm -rf ./svc-lab               # delete the lab directory
 - OCI image spec labels: https://github.com/opencontainers/image-spec/blob/main/annotations.md
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

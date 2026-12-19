@@ -28,7 +28,7 @@
 This module focuses on reducing blast radius and making your container posture auditable.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Learning Goals
 
@@ -41,7 +41,7 @@ This module focuses on reducing blast radius and making your container posture a
 - Build a secure-by-default run configuration you can reuse.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## The Defence-in-Depth Model
 
@@ -73,7 +73,7 @@ graph TD
 The closer a layer is to the kernel, the harder it is to bypass. Layer 1 (user namespace + no-new-privileges) is your last line of defence if everything else fails.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Baseline Hardening Checklist
 
@@ -95,7 +95,7 @@ Apply these for every long-running service container:
 | Avoid Docker socket equivalent | (never mount Podman socket into container) | Container-escape risk |
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Linux Capabilities — What They Are
 
@@ -124,7 +124,7 @@ flowchart LR
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Lab: Drop Capabilities
 
@@ -143,16 +143,18 @@ podman run --rm --cap-drop=ALL docker.io/library/alpine:latest sh -lc 'cat /proc
 3) Attempt an operation that needs a dropped capability:
 
 ```bash
-podman run --rm --cap-drop=ALL docker.io/library/alpine:latest sh -lc 'chown 0 /tmp && echo ok || echo blocked'  # CHOWN is dropped
+podman run --rm --cap-drop=ALL docker.io/library/alpine:latest sh -lc 'chown 1:1 /tmp && echo ok || echo blocked'  # CHOWN is dropped
 ```
 
-Expected: `blocked` (operation not permitted).
+Expected: `chown: /tmp: Operation not permitted`, then `blocked`.
+
+Use a real owner change. `/tmp` is already owned by `0:0`, so `chown 0 /tmp` changes nothing, the kernel skips the capability check, and it prints `ok` even with every capability dropped.
 
 4) Add back only what you need:
 
 ```bash
 podman run --rm --cap-drop=ALL --cap-add=CHOWN docker.io/library/alpine:latest \
-  sh -lc 'chown 0 /tmp && echo ok'  # only CHOWN added back
+  sh -lc 'chown 1:1 /tmp && echo ok'  # only CHOWN added back: prints ok
 ```
 
 5) The wrong answer — do not do this in production:
@@ -169,7 +171,7 @@ Notes:
 - Document which capabilities your service needs and why.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Resource Limits — Why They Matter
 
@@ -189,7 +191,7 @@ Key limits:
 | `--ulimit nofile` | Open file descriptors | `--ulimit nofile=1024:1024` |
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Lab: Resource Limits
 
@@ -200,14 +202,16 @@ podman run --rm --memory 256m --pids-limit 200 docker.io/library/alpine:latest \
   sh -lc 'echo "memory and pids limited"'  # run a container with limits
 ```
 
-2) Attempt a fork bomb (safe — will be contained):
+2) Attempt a fork bomb (safe: the PID limit contains it):
 
 ```bash
-podman run --rm --pids-limit 20 docker.io/library/alpine:latest \
-  sh -lc ':(){ :|:& };: || echo "fork bomb contained"'  # fork bomb blocked by pids-limit
+podman run --rm --pids-limit 20 --timeout 30 docker.io/library/alpine:latest \
+  sh -c 'f(){ f|f& }; f; sleep 3; echo "pids.current=$(cat /sys/fs/cgroup/pids.current) pids.max=$(cat /sys/fs/cgroup/pids.max)"'  # fork bomb capped by pids-limit
 ```
 
-The container will be killed or the shell will error — it cannot escape the PID limit.
+Expected: many `can't fork: Resource temporarily unavailable` lines, then a line such as `pids.current=2 pids.max=20`. The bomb never gets past 20 processes, and the host stays responsive. `--timeout 30` makes Podman kill the container if it is still running after 30 seconds.
+
+The function is called `f` rather than the classic `:` only to make it readable; both forms behave the same. Reading `pids.current` afterwards proves the limit held, which an `|| echo contained` after a backgrounded bomb cannot show (the `||` tests the exit status of the backgrounding, which is always 0).
 
 3) Verify memory limit with a big allocation attempt:
 
@@ -219,7 +223,7 @@ podman run --rm --memory 32m docker.io/library/alpine:latest \
 Note: `dd` to `/dev/null` does not actually allocate memory; this just illustrates the pattern. Use `stress` or `python` for real OOM testing.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Lab: No-New-Privileges
 
@@ -253,7 +257,7 @@ podman run --rm \
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Lab: Read-Only Root FS
 
@@ -279,7 +283,7 @@ podman run --rm --read-only \
 3) Run nginx with read-only root and appropriate tmpfs mounts:
 
 ```bash
-podman run --rm -p 8080:80 \
+podman run --rm -p 127.0.0.1:10120:80 \
   --read-only \
   --tmpfs /var/cache/nginx \
   --tmpfs /var/run \
@@ -289,21 +293,44 @@ podman run --rm -p 8080:80 \
 
 If it fails, read the error message — it is a map of which paths nginx needs to write. Add a targeted `--tmpfs` for each.
 
-4) Combine everything:
+4) Combine everything. The official `nginx` image starts as root, `chown`s its cache directories and then switches its workers to the `nginx` user. With only `NET_BIND_SERVICE` added back it stops at once:
+
+```text
+nginx: [emerg] chown("/var/cache/nginx/client_temp", 101) failed (1: Operation not permitted)
+```
+
+The better fix is an image that never needs root. `nginxinc/nginx-unprivileged` runs as UID 101 and listens on port 8080, so it needs no capabilities at all:
 
 ```bash
-podman run --rm -p 8080:80 \
+podman run --rm -p 127.0.0.1:10120:8080 \
   --read-only \
   --cap-drop=ALL \
-  --cap-add=NET_BIND_SERVICE \
+  --security-opt no-new-privileges \
+  --memory 128m \
+  --pids-limit 50 \
+  --tmpfs /tmp \
+  docker.io/nginxinc/nginx-unprivileged:stable  # non-root nginx on 8080: no capabilities needed
+```
+
+In a second terminal, `curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:10120/` prints `200`. This image keeps its PID file and caches under `/tmp`, so one tmpfs is enough.
+
+If you must keep the official image, add back exactly the capabilities its entrypoint uses:
+
+```bash
+podman run --rm -p 127.0.0.1:10120:80 \
+  --read-only \
+  --cap-drop=ALL \
+  --cap-add=NET_BIND_SERVICE,CHOWN,SETUID,SETGID \
   --security-opt no-new-privileges \
   --memory 128m \
   --pids-limit 50 \
   --tmpfs /var/cache/nginx \
   --tmpfs /var/run \
   --tmpfs /tmp \
-  docker.io/library/nginx:stable  # nginx still binds container port 80, so NET_BIND_SERVICE stays
+  docker.io/library/nginx:stable  # root master: binds 80, chowns caches, drops workers to uid 101
 ```
+
+Both were checked on Podman 6.1.4 and answer `200`. The first one has a smaller attack surface: no root process and no capabilities.
 
 ```mermaid
 flowchart TD
@@ -322,7 +349,7 @@ Debugging read-only failures:
 - Prefer small, targeted tmpfs mounts over giving up and removing `--read-only`.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## User Namespace and Non-Root Inside Container
 
@@ -353,7 +380,7 @@ podman run --rm docker.io/library/alpine:latest \
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## SELinux (Fedora/RHEL)
 
@@ -378,7 +405,7 @@ graph LR
 **Practical rules:**
 
 - Prefer named volumes over bind mounts — volumes are automatically labelled correctly.
-- If you must use a bind mount, add `:Z` for private relabelling:
+- If you must use a bind mount (shown here for teaching; named volumes are preferred for services), add `:Z` for private relabelling:
   ```bash
   podman run --rm -v /host/data:/app/data:Z myimage  # :Z relabels for this container only
   ```
@@ -398,7 +425,7 @@ sudo ausearch -m avc -ts recent  # audit log is not readable rootless
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Seccomp Profiles
 
@@ -420,7 +447,7 @@ podman run --rm docker.io/library/alpine:latest \
 Expected: `Seccomp: 2`
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Image Trust (Practical)
 
@@ -451,8 +478,8 @@ podman inspect --format='{{.Digest}}' docker.io/library/nginx:stable  # get dige
 
 | Base | Approximate size | Notes |
 |---|---|---|
-| `ubuntu:22.04` | ~70 MB | Many packages, large attack surface |
-| `debian:slim` | ~30 MB | Smaller, still apt available |
+| `ubuntu:24.04` | ~80 MB | Many packages, large attack surface |
+| `debian:trixie-slim` | ~30 MB | Smaller, still apt available |
 | `alpine:latest` | ~7 MB | musl libc, common for small images |
 | `ubi10-minimal` | ~30 MB | RHEL-based, supported by Red Hat |
 | `scratch` | 0 MB | No OS — statically compiled binaries only |
@@ -462,7 +489,7 @@ podman inspect --format='{{.Digest}}' docker.io/library/nginx:stable  # get dige
 - Prefer official images or your organization's curated base images.
 - Avoid running `curl | sh` installer scripts inside builds.
 - Use reproducible builds — identical inputs should produce identical digests.
-- Scan images for known CVEs (`trivy`, `grype`, `podman image scan` depending on availability).
+- Scan images for known CVEs with an external scanner such as `trivy` or `grype`, run as a container. Podman has no built-in scan command (there is no `podman image scan`).
 
 ```mermaid
 flowchart TD
@@ -478,7 +505,7 @@ flowchart TD
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Putting It Together: Hardened Run Template
 
@@ -529,7 +556,7 @@ WantedBy=default.target
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Checkpoint
 
@@ -540,7 +567,7 @@ WantedBy=default.target
 - You can make a service run read-only, or explain exactly why it cannot.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Quick Quiz
 
@@ -557,18 +584,20 @@ WantedBy=default.target
 6) Your app needs to bind port 80. You've dropped all capabilities. What single capability must you add back?
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Further Reading
 
 - Linux capabilities (man7): https://man7.org/linux/man-pages/man7/capabilities.7.html
 - `seccomp(2)` (man7): https://man7.org/linux/man-pages/man2/seccomp.2.html
-- SELinux with containers (RHEL docs): https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_selinux/assembly_using-selinux-with-containers_using-selinux
+- SELinux with containers (RHEL docs): https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/using_selinux/index
 - Podman security docs: https://github.com/containers/podman/blob/main/docs/tutorials/security.md
 - Rootless containers (rootlesscontainers.org): https://rootlesscontainers.org/
 - Trivy image scanner: https://aquasecurity.github.io/trivy/
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

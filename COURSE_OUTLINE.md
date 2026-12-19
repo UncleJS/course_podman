@@ -15,9 +15,9 @@ Goal: take an absolute beginner to an operator who can build, run, secure, and t
 Assumptions:
 
 - Learners have basic command line familiarity by the end of Module 2.
-- Labs target Fedora/RHEL-like systems with systemd. Where commands differ across distros, modules call it out.
+- Labs target Fedora/RHEL-like systems with systemd and Podman 6.1. Where commands differ across distros, modules call it out; where Podman 5.x differs, a `Podman 5.x:` note gives the old command (Module 95 lists every change).
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Modules
 
@@ -39,8 +39,9 @@ Assumptions:
 14. Maintenance and auto-updates (policy, `podman auto-update`, safe rollouts)
 80. Capstone (Quadlet stack with secrets, backups, upgrades, rollback)
 90. External secrets survey (thorough intro; optional implementation paths)
+95. Appendix: Podman 6 — what changed (comparison with Podman 4.x/5.x, upgrade checklist; reference)
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Suggested Pacing (Rough Estimates)
 
@@ -64,7 +65,10 @@ These are rough time boxes for a first pass (reading + doing the labs).
 - Module 14: 45-75 min
 - Module 80 (Capstone): 3-6 hours, then Practical Exam B (`ASSESSMENTS.md`)
 - Module 90 (Survey): 45-90 min
+- Module 95 (Appendix, Podman 6 changes): 30-45 min, reference
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

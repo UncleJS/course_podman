@@ -9,19 +9,61 @@
 
 - [Learning Goals](#learning-goals)
 - [Minimum Path (If You Are Short on Time)](#minimum-path-if-you-are-short-on-time)
-- [1  The Debug Loop (Mental Model)](#1-the-debug-loop-mental-model)
-- [2  Container State and Lifecycle Commands](#2-container-state-and-lifecycle-commands)
-- [3  Reading Logs](#3-reading-logs)
-- [4  Deep Inspection with `podman inspect`](#4-deep-inspection-with-podman-inspect)
-- [5  Interactive Debugging](#5-interactive-debugging)
-- [6  Events and Timeline](#6-events-and-timeline)
-- [7  Resource Monitoring](#7-resource-monitoring)
-- [8  Networking Troubleshooting](#8-networking-troubleshooting)
-- [9  Storage Troubleshooting](#9-storage-troubleshooting)
-- [10  systemd and Quadlet Troubleshooting](#10-systemd-and-quadlet-troubleshooting)
-- [11  SELinux Troubleshooting](#11-selinux-troubleshooting)
-- [12  Failure Drills (Do These in Practice)](#12-failure-drills-do-these-in-practice)
-- [13  Recovery Playbooks](#13-recovery-playbooks)
+- [1 The Debug Loop (Mental Model)](#1-the-debug-loop-mental-model)
+  - [1.1 The Four Steps](#11-the-four-steps)
+- [2 Container State and Lifecycle Commands](#2-container-state-and-lifecycle-commands)
+  - [2.1 Exit Codes Matter](#21-exit-codes-matter)
+  - [2.2 Container State Transitions](#22-container-state-transitions)
+  - [2.3 Useful State Commands](#23-useful-state-commands)
+- [3 Reading Logs](#3-reading-logs)
+  - [3.1 Basic Log Commands](#31-basic-log-commands)
+  - [3.2 Multiple Containers (Quick Scan)](#32-multiple-containers-quick-scan)
+  - [3.3 When the Container Is Gone](#33-when-the-container-is-gone)
+  - [3.4 Log Verbosity Tricks](#34-log-verbosity-tricks)
+- [4 Deep Inspection with `podman inspect`](#4-deep-inspection-with-podman-inspect)
+  - [4.1 Full Dump](#41-full-dump)
+  - [4.2 Targeted Extractions](#42-targeted-extractions)
+  - [4.3 Image Inspection](#43-image-inspection)
+- [5 Interactive Debugging](#5-interactive-debugging)
+  - [5.1 Exec Into a Running Container](#51-exec-into-a-running-container)
+  - [5.2 Debug a Failing Container (Override Entrypoint)](#52-debug-a-failing-container-override-entrypoint)
+  - [5.3 Debug with a Sidecar on the Same Network](#53-debug-with-a-sidecar-on-the-same-network)
+  - [5.4 netshoot — When You Need More Tools](#54-netshoot--when-you-need-more-tools)
+- [6 Events and Timeline](#6-events-and-timeline)
+- [7 Resource Monitoring](#7-resource-monitoring)
+  - [7.1 Live Stats](#71-live-stats)
+  - [7.2 Process Table](#72-process-table)
+  - [7.3 Disk Usage Summary](#73-disk-usage-summary)
+  - [7.4 OOM Kills](#74-oom-kills)
+- [8 Networking Troubleshooting](#8-networking-troubleshooting)
+  - [8.1 Checklist: Container Cannot Reach Another by Name](#81-checklist-container-cannot-reach-another-by-name)
+  - [8.2 Checklist: Port Reachable from Host](#82-checklist-port-reachable-from-host)
+  - [8.3 Checklist: Container Cannot Reach the Internet](#83-checklist-container-cannot-reach-the-internet)
+- [9 Storage Troubleshooting](#9-storage-troubleshooting)
+  - [9.1 Checklist: Permission Denied on a Volume](#91-checklist-permission-denied-on-a-volume)
+  - [9.2 Checklist: Volume Data Missing After Restart](#92-checklist-volume-data-missing-after-restart)
+  - [9.3 Volume Disk Usage](#93-volume-disk-usage)
+- [10 systemd and Quadlet Troubleshooting](#10-systemd-and-quadlet-troubleshooting)
+  - [10.1 The Three Commands You Always Need](#101-the-three-commands-you-always-need)
+  - [10.2 Quadlet Unit Errors](#102-quadlet-unit-errors)
+  - [10.3 Dependency Failures](#103-dependency-failures)
+  - [10.4 Service Does Not Start at Boot](#104-service-does-not-start-at-boot)
+  - [10.5 Common Quadlet Troubleshooting Flow](#105-common-quadlet-troubleshooting-flow)
+- [11 SELinux Troubleshooting](#11-selinux-troubleshooting)
+  - [11.1 Most Common Symptom](#111-most-common-symptom)
+  - [11.2 Check the Denial](#112-check-the-denial)
+  - [11.3 The `:Z` Fix for Bind Mounts](#113-the-z-fix-for-bind-mounts)
+  - [11.4 Check Current Labels](#114-check-current-labels)
+  - [11.5 When in Doubt: Prefer Named Volumes](#115-when-in-doubt-prefer-named-volumes)
+- [12 Failure Drills (Do These in Practice)](#12-failure-drills-do-these-in-practice)
+  - [Drill 1 — Port Conflict](#drill-1--port-conflict)
+  - [Drill 2 — Bad Command (Immediate Exit)](#drill-2--bad-command-immediate-exit)
+  - [Drill 3 — DNS Failure (Wrong Network)](#drill-3--dns-failure-wrong-network)
+  - [Drill 4 — Permission Denied on Volume](#drill-4--permission-denied-on-volume)
+- [13 Recovery Playbooks](#13-recovery-playbooks)
+  - [Playbook: Service Not Starting](#playbook-service-not-starting)
+  - [Playbook: Service Crashing in a Loop](#playbook-service-crashing-in-a-loop)
+  - [Playbook: Data Volume Issue](#playbook-data-volume-issue)
 - [Checkpoint](#checkpoint)
 - [Quick Quiz](#quick-quiz)
 - [Further Reading](#further-reading)
@@ -31,7 +73,7 @@ This module is about turning "it doesn't work" into a short, repeatable checklis
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Learning Goals
 
@@ -46,7 +88,7 @@ By the end of this module you will be able to:
 - Build repeatable recovery playbooks for common incidents.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Minimum Path (If You Are Short on Time)
 
@@ -57,7 +99,7 @@ By the end of this module you will be able to:
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 1 The Debug Loop (Mental Model)
 
@@ -117,7 +159,7 @@ podman run --rm -it --entrypoint sh <image>  # bypass the app entrypoint
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 2 Container State and Lifecycle Commands
 
@@ -165,7 +207,7 @@ podman ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"  # custom table
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 3 Reading Logs
 
@@ -208,7 +250,7 @@ podman run --rm -e DEBUG=1 <image>  # enable debug logging if app supports it
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 4 Deep Inspection with `podman inspect`
 
@@ -254,7 +296,7 @@ podman image inspect <image>:<tag> --format '{{.Os}}/{{.Architecture}}'  # check
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 5 Interactive Debugging
 
@@ -298,7 +340,7 @@ podman run --rm -it --network <net> docker.io/nicolaka/netshoot:latest  # networ
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 6 Events and Timeline
 
@@ -322,7 +364,7 @@ podman events --filter container=<name> --filter event=die --since 24h  # find c
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 7 Resource Monitoring
 
@@ -362,7 +404,7 @@ Remedy: add `--memory` limit or fix a memory leak.
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 8 Networking Troubleshooting
 
@@ -394,6 +436,10 @@ podman network inspect <net> --format '{{.DNSEnabled}}'  # check DNS flag
 podman run --rm --network <net> docker.io/library/alpine:latest sh -lc 'getent hosts <target>'  # test DNS
 ```
 
+Containers on **two different** user-defined networks cannot reach each other at all, by name or by IP. Connect one container to both networks (`podman network connect`), or put both on one network.
+
+> **Changed in Podman 6:** bridge networks are isolated from each other by default (`isolate=strict`). On Podman 5.x, two containers on different networks could reach each other by IP. Checked on 6.1.4: a `wget` by IP from a container on another network times out, and creating only the client's network with `--opt isolate=false` does not help, because the isolation rules of the target network still drop the traffic. See [Appendix 95](95-podman-6-changes.md).
+
 ### 8.2 Checklist: Port Reachable from Host
 
 ```bash
@@ -406,10 +452,19 @@ podman exec <name> cat /proc/net/tcp  # portable; ss is often missing
 # Is the host binding correct (0.0.0.0 vs 127.0.0.1)?
 podman inspect <name> --format '{{json .NetworkSettings.Ports}}'  # check HostIp field
 
-# Is the host firewall blocking?
-sudo firewall-cmd --list-all   # firewalld rules
-sudo nft list ruleset          # nftables rules
+# Rootless bridge networks: netavark's port-forwarding rules live in the
+# rootless network namespace, not in the host's ruleset
+podman unshare --rootless-netns nft list ruleset   # look for "table inet netavark" and your port
+
+# Is the host firewall blocking access from other machines?
+sudo firewall-cmd --list-all   # firewalld rules (host)
 ```
+
+`podman unshare --rootless-netns nft list ruleset` shows rules only while at least one container on a user-defined bridge network is running. A container on the default rootless network (pasta) has no netavark rules: pasta itself listens on the host port.
+
+> **Changed in Podman 6:** netavark writes **nftables** rules only; the iptables backend is gone, so `iptables -L` shows nothing useful. See [Appendix 95](95-podman-6-changes.md).
+
+> **Podman 5.x:** netavark may still use iptables. Use `podman unshare --rootless-netns iptables -t nat -L -n` if the nft command shows no `netavark` table.
 
 ### 8.3 Checklist: Container Cannot Reach the Internet
 
@@ -430,7 +485,7 @@ podman exec <name> cat /etc/resolv.conf  # view DNS config
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 9 Storage Troubleshooting
 
@@ -480,7 +535,7 @@ podman volume inspect <volname> --format '{{.Mountpoint}}'  # find physical path
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 10 systemd and Quadlet Troubleshooting
 
@@ -499,11 +554,21 @@ systemctl --user daemon-reload && systemctl --user restart <service>  # apply un
 
 ### 10.2 Quadlet Unit Errors
 
-Quadlet translates `.container`, `.network`, `.volume`, `.kube` files into systemd units. If it fails silently, run:
+Quadlet translates `.container`, `.pod`, `.network`, `.volume`, `.kube`, `.image`, `.build` and `.artifact` files into systemd units. If a unit is missing after `daemon-reload`, run the user generator by hand:
 
 ```bash
-/usr/lib/systemd/system-generators/podman-system-generator --user --dryrun  # same dry-run as Module 11
+/usr/lib/systemd/user-generators/podman-user-generator --dryrun  # same dry-run as Module 11
 ```
+
+It prints every generated unit and, for each file it cannot convert, an error that names the file and the problem, then exits with code 1. Example from Podman 6.1.4:
+
+```text
+quadlet-generator[1054162]: converting "bad.container": unsupported key 'BogusKey' in group 'Container' in /home/you/.config/containers/systemd/bad.container
+quadlet-generator[1054162]: converting "noimg.container": no Image or Rootfs key specified
+quadlet-generator[1054162]: processing encountered some errors
+```
+
+> **Changed in Podman 6:** since 6.1 the generator writes its errors to stderr as well as to the kernel log, so the dry run shows them directly. See [Appendix 95](95-podman-6-changes.md).
 
 Do not pass `~/.config/containers/systemd` as the generator's output directory. That path is the source of your unit files. The command above prints the generated units and does not write them there.
 
@@ -555,7 +620,7 @@ flowchart TD
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 11 SELinux Troubleshooting
 
@@ -568,13 +633,13 @@ A container exits with `permission denied` even though Unix permissions look cor
 ### 11.2 Check the Denial
 
 ```bash
-sudo ausearch -m avc -ts recent | tail -30  # show recent SELinux denials
-sudo journalctl -k --grep avc | tail -30    # kernel AVC denials
+sudo ausearch -m avc -ts recent | tail -30   # recent SELinux denials from the audit log
+sudo ausearch -m avc -ts recent -c nginx     # only denials for one command name
 ```
 
 ### 11.3 The `:Z` Fix for Bind Mounts
 
-For bind mounts (host paths mounted into containers), SELinux requires the correct label:
+For bind mounts (host paths mounted into containers; shown here for teaching, named volumes are preferred for services), SELinux requires the correct label:
 
 ```bash
 # Apply private label (owned by this one container only)
@@ -600,7 +665,7 @@ Named volumes (`podman volume create`) are managed by Podman and automatically r
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 12 Failure Drills (Do These in Practice)
 
@@ -609,22 +674,33 @@ Do these deliberately. Running scenarios on purpose makes you significantly fast
 ### Drill 1 — Port Conflict
 
 ```bash
-# Start a service on 8080
-podman run -d --name svc1 -p 8080:80 docker.io/library/nginx:stable  # start first service
+# Start a service on 10120
+podman run -d --name svc1 -p 10120:80 docker.io/library/nginx:stable  # start first service
 
-# Try to start a second on the same port. The client fails before a container named svc2 exists.
-podman run -d --name svc2 -p 8080:80 docker.io/library/nginx:stable
+# Try to start a second on the same port
+podman run -d --name svc2 -p 10120:80 docker.io/library/nginx:stable
 
-# Read the podman run error above. podman logs svc2 has nothing to show.
+# svc2 was created, but it never started
+podman ps -a --filter name=svc2 --format '{{.Names}} {{.Status}}'  # svc2 Created
 
-# Fix: change port
-podman run -d --name svc2 -p 8081:80 docker.io/library/nginx:stable  # use different port
+# The same command again fails for a different reason: the name is taken
+podman run -d --name svc2 -p 10121:80 docker.io/library/nginx:stable
+
+# Fix: remove the failed container (or add --replace) and use a free port
+podman rm -f svc2
+podman run -d --name svc2 -p 10121:80 docker.io/library/nginx:stable  # use different port
 
 # Cleanup
 podman rm -f svc1 svc2  # cleanup
 ```
 
-Expected observation: Podman reports `address already in use` or similar.
+Expected observation (Podman 6.1.4, rootless):
+
+- The second `podman run` exits with code 126 and `Error: pasta failed with exit code 1: ... Listen failed for HOST TCP port .../10120: Address already in use`.
+- `podman ps -a` lists `svc2` as **Created**. `podman logs svc2` is empty because the process never ran.
+- The retry with a new port fails with `the container name "svc2" is already in use ... You have to remove that container to be able to reuse that name ... or use --replace`.
+
+`podman run -d --replace --name svc2 -p 10121:80 ...` removes the old `svc2` and creates a new one in one step.
 
 ### Drill 2 — Bad Command (Immediate Exit)
 
@@ -683,7 +759,7 @@ podman volume rm drill-vol  # cleanup
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## 13 Recovery Playbooks
 
@@ -718,7 +794,7 @@ Keep short, tested playbooks for common incidents. Copy these and adapt to your 
 ---
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Checkpoint
 
@@ -733,7 +809,7 @@ You should be able to answer the following without looking at commands:
 - How do you find the crash timestamp of a container that already restarted?
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Quick Quiz
 
@@ -750,7 +826,7 @@ You should be able to answer the following without looking at commands:
 6. A volume write fails with `permission denied`. You confirm SELinux is not the issue and Unix permissions look correct. What else could cause this?
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Further Reading
 
@@ -759,10 +835,12 @@ You should be able to answer the following without looking at commands:
 - `podman-inspect(1)`: https://docs.podman.io/en/latest/markdown/podman-inspect.1.html
 - systemd journalctl: https://www.freedesktop.org/software/systemd/man/latest/journalctl.html
 - `systemd-analyze(1)` (verify, generators): https://www.freedesktop.org/software/systemd/man/latest/systemd-analyze.html
-- SELinux container troubleshooting: https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_selinux/index
+- SELinux container troubleshooting: https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/using_selinux/index
 - netshoot debug image: https://github.com/nicolaka/netshoot
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

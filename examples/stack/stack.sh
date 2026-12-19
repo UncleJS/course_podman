@@ -56,16 +56,16 @@ up() {
       -v "$VOL":/var/lib/mysql \
       --secret "$SECRET_NAME" \
       -e MARIADB_ROOT_PASSWORD_FILE="/run/secrets/$SECRET_NAME" \
-      docker.io/library/mariadb:11 >/dev/null
+      docker.io/library/mariadb:11.8 >/dev/null
   fi
 
   if ! podman container exists "$WEB_NAME"; then
     podman run -d \
       --name "$WEB_NAME" \
       --network "$NET" \
-      -p 8086:8080 \
+      -p 127.0.0.1:10126:8080 \
       -e ADMINER_DEFAULT_SERVER="$DB_NAME" \
-      docker.io/library/adminer:4 >/dev/null
+      docker.io/library/adminer:5 >/dev/null
   fi
 
   podman start "$DB_NAME" >/dev/null
