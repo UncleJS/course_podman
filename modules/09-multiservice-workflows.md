@@ -12,7 +12,7 @@
 - [Three Patterns Compared](#three-patterns-compared)
 - [Pattern 1: User-Defined Network + Separate Containers](#pattern-1-user-defined-network--separate-containers)
 - [Pattern 2: Pod (Shared localhost)](#pattern-2-pod-shared-localhost)
-- [Pattern 3: podman play kube](#pattern-3-podman-play-kube)
+- [Pattern 3: podman kube play](#pattern-3-podman-kube-play)
 - [Lab: A Two-Service Stack (MariaDB + Adminer)](#lab-a-two-service-stack-mariadb--adminer)
 - [Make It Repeatable (Script)](#make-it-repeatable-script)
 - [Idempotency — What It Means and Why It Matters](#idempotency--what-it-means-and-why-it-matters)
@@ -25,7 +25,7 @@
 This module teaches patterns for running a small stack without jumping straight to a full orchestrator.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Learning Goals
 
@@ -36,7 +36,7 @@ This module teaches patterns for running a small stack without jumping straight 
 - Know the tradeoffs of compose-style tooling vs Quadlet.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## The Multi-Service Problem
 
@@ -66,7 +66,7 @@ graph LR
 Key insight: **containers on the same user-defined network can reach each other by name**. `stack-web` connects to MariaDB via `stack-db:3306` — the container name resolves automatically via Podman's embedded DNS.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Three Patterns Compared
 
@@ -74,19 +74,19 @@ Key insight: **containers on the same user-defined network can reach each other 
 |---|---|---|---|
 | User-defined network + separate containers | DNS by container name | Default for small stacks | Good |
 | Pod (shared localhost) | `127.0.0.1` | Sidecar patterns, tight coupling | Shared network namespace |
-| `podman play kube` (Kube YAML) | DNS by container/pod name | Teams that prefer YAML config | Good |
+| `podman kube play` (Kube YAML) | DNS by container/pod name | Teams that prefer YAML config | Good |
 
 ```mermaid
 flowchart TD
     A{"Which multi-service<br/>pattern?"}
     A -->|"Independent lifecycles<br/>Separate DNS names"| B["User-defined network<br/>+ separate containers"]
     A -->|"Sidecar needs localhost<br/>or shared /proc"| C["Pod (shared namespace)"]
-    A -->|"Team prefers Kubernetes YAML<br/>or testing k8s manifests"| D["podman play kube"]
+    A -->|"Team prefers Kubernetes YAML<br/>or testing k8s manifests"| D["podman kube play"]
     A -->|"Team already uses compose"| E["podman-compose<br/>(wrapper over primitives)"]
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Pattern 1: User-Defined Network + Separate Containers
 
@@ -101,7 +101,7 @@ Create network and connect containers:
 ```bash
 podman network create stacknet                     # create isolated bridge network
 podman run -d --name db --network stacknet mydb    # DB on stacknet, no published port
-podman run -d --name app --network stacknet -p 10120:8080 myapp  # app on stacknet, port published
+podman run -d --name app --network stacknet -p 127.0.0.1:10120:8080 myapp  # app on stacknet, port published
 ```
 
 Inside `app`, the DB is reachable at `db:5432` (or whatever port the DB listens on). No IP addresses needed.
@@ -111,7 +111,7 @@ podman network inspect stacknet  # show containers attached and their IPs
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Pattern 2: Pod (Shared localhost)
 
@@ -127,7 +127,7 @@ When NOT to use a pod:
 - Containers need strong network isolation from each other.
 
 ```bash
-podman pod create --name mypod -p 10120:8080     # create pod, publish port via infra container
+podman pod create --name mypod -p 127.0.0.1:10120:8080     # create pod, publish port via infra container
 podman run -d --pod mypod --name app myapp       # app joins pod's network namespace
 podman run -d --pod mypod --name sidecar mysidecar  # sidecar also on 127.0.0.1
 ```
@@ -135,25 +135,25 @@ podman run -d --pod mypod --name sidecar mysidecar  # sidecar also on 127.0.0.1
 See Module 7 (Pods) for a deep-dive on the infra container and sidecar patterns.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-## Pattern 3: podman play kube
+## Pattern 3: podman kube play
 
-`podman play kube` applies a Kubernetes-flavoured YAML file to create containers, pods, volumes, and secrets. It is useful when:
+`podman kube play` (older spelling, still accepted: `podman play kube`) applies a Kubernetes-flavoured YAML file to create containers, pods, volumes, and secrets. It is useful when:
 
 - Your team wants to maintain infrastructure as YAML (GitOps-friendly).
 - You are building something that will eventually run in Kubernetes.
 - You want to test Kubernetes manifests locally without a cluster.
 
 ```bash
-podman play kube stack.yaml   # create resources from Kubernetes YAML
+podman kube play stack.yaml   # create resources from Kubernetes YAML
 podman kube down stack.yaml  # tear down resources; same idea as Module 10
 ```
 
-See Module 10 (play kube) for the full lab.
+See Module 10 (`kube play`) for the full lab.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Lab: A Two-Service Stack (MariaDB + Adminer)
 
@@ -163,8 +163,8 @@ See Module 10 (play kube) for the full lab.
 
 | Container | Image | Role | Ports |
 |---|---|---|---|
-| `stack-db` | `docker.io/library/mariadb:11` | Database (private) | None published |
-| `stack-web` | `docker.io/library/adminer:4` | Web UI (public) | 10126:8080 |
+| `stack-db` | `docker.io/library/mariadb:11.8` | Database (private) | None published |
+| `stack-web` | `docker.io/library/adminer:5` | Web UI (host only) | 127.0.0.1:10126:8080 |
 
 **Step 1: Create infrastructure objects:**
 
@@ -190,7 +190,7 @@ podman run -d \
   -v dbdata:/var/lib/mysql \
   --secret stack_mariadb_root_password \
   -e MARIADB_ROOT_PASSWORD_FILE="/run/secrets/stack_mariadb_root_password" \
-  docker.io/library/mariadb:11  # start MariaDB with persistent storage, secret password
+  docker.io/library/mariadb:11.8  # start MariaDB with persistent storage, secret password
 ```
 
 Note: `MARIADB_ROOT_PASSWORD_FILE` tells MariaDB to read its password from a file — this is the correct pattern for secret-as-file.
@@ -201,9 +201,9 @@ Note: `MARIADB_ROOT_PASSWORD_FILE` tells MariaDB to read its password from a fil
 podman run -d \
   --name stack-web \
   --network stacknet \
-  -p 10126:8080 \
+  -p 127.0.0.1:10126:8080 \
   -e ADMINER_DEFAULT_SERVER="stack-db" \
-  docker.io/library/adminer:4  # start Adminer, pointing at stack-db by name
+  docker.io/library/adminer:5  # start Adminer, pointing at stack-db by name
 ```
 
 **Step 5: Verify both containers are running:**
@@ -222,7 +222,7 @@ podman network inspect stacknet  # show network details: both containers should 
 
 ```bash
 podman port stack-db  # should print nothing — no published ports
-podman port stack-web  # should print: 8080/tcp -> 0.0.0.0:10126
+podman port stack-web  # should print: 8080/tcp -> 127.0.0.1:10126
 ```
 
 **Step 8: Verify service discovery (the DB name resolves on stacknet):**
@@ -251,7 +251,7 @@ podman secret rm stack_mariadb_root_password       # remove secret
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Make It Repeatable (Script)
 
@@ -290,7 +290,7 @@ printf '%s' "$p" | podman secret create "$SECRET_NAME" -
 This is a **learning tool**, not a production deploy mechanism. For production, use Quadlet units (Module 11).
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Idempotency — What It Means and Why It Matters
 
@@ -327,7 +327,7 @@ The key primitives:
 - `podman container exists $NAME` — returns 0 if container exists
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## From Script to Quadlet
 
@@ -351,7 +351,7 @@ Benefits of Quadlet over the script:
 See Module 11 for the Quadlet labs.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Compose-ish Tooling (Context)
 
@@ -371,7 +371,7 @@ graph LR
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Checkpoint
 
@@ -383,7 +383,7 @@ graph LR
 - You can explain the path from a stack script to Quadlet for production.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Quick Quiz
 
@@ -400,17 +400,19 @@ graph LR
 6) What is one concrete reason to prefer Quadlet over a stack script for a server deployment?
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Further Reading
 
 - `podman-network(1)`: https://docs.podman.io/en/latest/markdown/podman-network.1.html
 - `podman-pod(1)`: https://docs.podman.io/en/latest/markdown/podman-pod.1.html
-- `podman-play-kube(1)`: https://docs.podman.io/en/latest/markdown/podman-play-kube.1.html
+- `podman-kube-play(1)`: https://docs.podman.io/en/latest/markdown/podman-kube-play.1.html
 - Compose Specification (for mapping concepts): https://compose-spec.io/
 - Module 11: Production Baseline (Quadlet) — systemd-managed multi-service stacks
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

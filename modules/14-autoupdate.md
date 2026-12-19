@@ -25,7 +25,7 @@
 Auto-updates can be useful, but they are a policy decision — not a default.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Learning Goals
 
@@ -37,7 +37,7 @@ Auto-updates can be useful, but they are a policy decision — not a default.
 - Know the routine maintenance tasks for a Podman host.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## What Auto-Update Is
 
@@ -69,7 +69,7 @@ What it **cannot** do by itself:
 - Drain connections before restarting.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## How It Works — Internals
 
@@ -77,7 +77,7 @@ When `podman auto-update` detects a new image and restarts a unit:
 
 1. It pulls the new image and records the old image digest.
 2. It calls `systemctl restart <unit>` — the unit stops the old container and starts a new one with the new image.
-3. If the unit has `Notify=healthy` and you passed `--rollback`, systemd stays in `starting` until the healthcheck passes.
+3. If the unit has `Notify=healthy` and you passed `--rollback`, systemd keeps the unit in `activating` until the healthcheck passes.
 4. If the healthcheck never passes, the start fails and auto-update reverts to the old image and restarts. Without `Notify=healthy`, systemd marks the unit started and nothing rolls back.
 
 The unit must be a Quadlet-generated service for this to work. Auto-update does not manage containers started with bare `podman run`.
@@ -97,7 +97,7 @@ sequenceDiagram
     AU->>systemd: systemctl restart myapp.service
     systemd->>Container: stop old container
     systemd->>Container: start new container (new image)
-    Note over systemd: Notify=healthy keeps the unit starting
+    Note over systemd: Notify=healthy keeps the unit activating
     alt healthcheck passes
         systemd->>AU: unit is ready
         AU->>AU: update complete
@@ -108,7 +108,7 @@ sequenceDiagram
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Tags, Digests, and Policy
 
@@ -138,7 +138,7 @@ flowchart LR
 In regulated or production environments, **digest pinning is the default**. Auto-update with tags is an operational choice that requires monitoring, rollback readiness, and health checks.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## The io.containers.autoupdate Label
 
@@ -168,7 +168,7 @@ Possible values:
 For the `local` policy, this is useful when you build images locally with a CI step and want systemd to restart on a new local build.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Lab: Enable Registry Auto-Update (Single Service)
 
@@ -179,12 +179,13 @@ Use the provided example unit:
 **Step 1: Install the unit:**
 
 ```bash
-mkdir -p ~/.config/containers/systemd                                          # ensure path exists
-cp examples/quadlet/autoupdate-nginx.container ~/.config/containers/systemd/  # install unit
-systemctl --user daemon-reload                                                 # regenerate units
-systemctl --user start autoupdate-nginx.service                                # start service
+podman quadlet install examples/quadlet/autoupdate-nginx.container             # copy to ~/.config/containers/systemd/ + daemon-reload
+systemctl --user start autoupdate-nginx.service                                # start service (waits for the first healthy check)
 systemctl --user status autoupdate-nginx.service                               # verify running
+curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:10123/               # expect 200
 ```
+
+Manual alternative (or Podman 5.5 and older): `cp examples/quadlet/autoupdate-nginx.container ~/.config/containers/systemd/ && systemctl --user daemon-reload`.
 
 **Step 2: Inspect the label on the running container:**
 
@@ -226,18 +227,17 @@ If present, you can enable it to run auto-update on a schedule.
 
 ```bash
 systemctl --user stop autoupdate-nginx.service                                         # stop
-rm -f ~/.config/containers/systemd/autoupdate-nginx.container                         # remove unit
-systemctl --user daemon-reload                                                         # remove generated service
+podman quadlet rm autoupdate-nginx.container                                           # remove unit + daemon-reload
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Healthchecks and Auto-Rollback
 
 `podman auto-update` rolls back when the **systemd start fails**. `--rollback` defaults to true. A `HealthCmd=` alone does not fail the start: with the default notify mode, systemd marks the service started when the container process starts, and a later healthcheck failure does not roll the image back.
 
-The bridge is Quadlet `Notify=healthy`. The dry-run turns that into `--sdnotify=healthy`, so the unit stays `starting` until the healthcheck passes. If it never passes, the start fails and auto-update restores the previous image.
+The bridge is Quadlet `Notify=healthy`. The dry-run turns that into `--sdnotify=healthy`, so the unit stays `activating` until the healthcheck passes. If it never passes, the start fails and auto-update restores the previous image.
 
 `HealthCmd` is passed to `/bin/sh -c`. Do not prefix `CMD-SHELL`. The official nginx image has no `curl`. It does have bash, and bash can open `/dev/tcp`.
 
@@ -251,7 +251,15 @@ HealthTimeout=3s
 HealthRetries=3
 HealthStartPeriod=5s
 Notify=healthy
+HealthOnFailure=kill
+
+[Service]
+TimeoutStartSec=300
 ```
+
+`Notify=healthy` alone has a gap. While the unit is starting, a failing healthcheck only marks the container `unhealthy`; the container keeps running, so systemd keeps waiting until `TimeoutStartSec=` runs out. With the old example value of 900 seconds, a bad image held the unit in `activating` for 15 minutes before the rollback began.
+
+`HealthOnFailure=kill` closes the gap: once the container turns unhealthy (here after the 5 s start period plus 3 failed checks 10 s apart, about 40 s), Podman kills it, the start fails at once, and auto-update rolls back. `TimeoutStartSec=300` is still needed as an upper bound, because the first start also pulls the image. Other `HealthOnFailure=` values are `none` (the default), `restart` and `stop`.
 
 **Running auto-update with rollback** (already the default; the flag makes it explicit):
 
@@ -269,7 +277,7 @@ journalctl --user -b -n 100 --no-pager | grep -i autoupdate  # look for auto-upd
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Automating Auto-Update with a systemd Timer
 
@@ -284,7 +292,7 @@ systemctl --user list-timers podman-auto-update.timer
 Rollback still depends on `Notify=healthy` on each container unit you want rolled back. The timer does not add that for you.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Rollback Plan (Required If You Auto-Update)
 
@@ -326,7 +334,7 @@ systemctl --user daemon-reload && systemctl --user restart myapp.service
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Safe Rollout Rules
 
@@ -340,7 +348,7 @@ systemctl --user daemon-reload && systemctl --user restart myapp.service
 Treat auto-update as an **operational feature**, not a convenience hack.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Routine Maintenance Tasks
 
@@ -390,7 +398,7 @@ podman system df  # show disk usage by images, containers, volumes
 | `podman volume prune` | Manual only | High — DATA LOSS |
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Checkpoint
 
@@ -402,7 +410,7 @@ podman system df  # show disk usage by images, containers, volumes
 - You know the routine maintenance commands (`image prune`, `container prune`, `system df`).
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Quick Quiz
 
@@ -419,7 +427,7 @@ podman system df  # show disk usage by images, containers, volumes
 6) A container is restarting every 30 seconds. How do you tell if this is caused by auto-update or a bad restart policy?
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Further Reading
 
@@ -429,6 +437,8 @@ podman system df  # show disk usage by images, containers, volumes
 - `podman-system-prune(1)`: https://docs.podman.io/en/latest/markdown/podman-system-prune.1.html
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

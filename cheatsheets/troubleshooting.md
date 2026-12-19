@@ -26,7 +26,7 @@ podman inspect <name> --format '{{.State.Status}} {{.State.ExitCode}}'
 journalctl --user -u <service>.service -n 100 --no-pager
 ```
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Exit codes
 
@@ -39,9 +39,9 @@ journalctl --user -u <service>.service -n 100 --no-pager
 | 137 | SIGKILL, often OOM |
 | 143 | SIGTERM (`podman stop`) |
 
-A port conflict fails in the `podman run` client. There is no container to `podman logs`.
+A rootless port conflict makes `podman run` exit 126 (`pasta failed ... Address already in use`) and leaves the container in **Created** state with empty logs. Remove it (`podman rm -f <name>`) or retry with `--replace`, or the next `podman run --name <name>` fails with exit 125 because the name is taken.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Symptom to fix
 
@@ -49,25 +49,31 @@ A port conflict fails in the `podman run` client. There is no container to `podm
 |---|---|---|
 | container exits immediately, code 127 | `podman inspect` command / Args | override the command; do not rebuild the image |
 | name does not resolve | default `podman` network | user-defined network (DNS is off on the default network) |
-| published port, curl fails | `HostIp` in inspect | `127.0.0.1` binds are local-only; firewalld: `firewall-cmd --list-all` |
+| published port, curl fails | `HostIp` in inspect; `podman unshare --rootless-netns nft list ruleset` (bridge networks) | `127.0.0.1` binds are local-only; firewalld: `firewall-cmd --list-all` |
+| containers on two networks cannot talk | `podman inspect <name> --format '{{json .NetworkSettings.Networks}}'` | Podman 6 isolates bridge networks (`isolate=strict`): put both on one network or `podman network connect` |
 | permission denied on a bind mount | `sudo ausearch -m avc -ts recent` | `:Z` or `:z`. `:Z` relabels the whole tree |
 | data gone after `podman rm` | writable layer | named volume. Anonymous volumes survive `rm` and go away with `rm -v` |
-| Quadlet unit missing | generator dry-run | file under `~/.config/containers/systemd/`, then `daemon-reload` |
+| Quadlet unit missing | generator dry-run, `podman quadlet list` | `podman quadlet install <file>` (or copy to `~/.config/containers/systemd/` and `daemon-reload`) |
 | service not up at boot | `Linger=` | `loginctl enable-linger` and `WantedBy=default.target`. Do not `systemctl enable` a Quadlet unit |
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Quadlet
 
 ```bash
-/usr/lib/systemd/system-generators/podman-system-generator --user --dryrun
+/usr/lib/systemd/user-generators/podman-user-generator --dryrun   # errors name the file and key
+podman quadlet list
 systemctl --user daemon-reload
 systemctl --user status <name>.service
 journalctl --user -u <name>.service -n 200 --no-pager
 ```
 
-Network and volume units are `<name>-network.service` and `<name>-volume.service`.
+Service names: `x.container` and `x.kube` → `x.service`; `x.pod` → `x-pod.service`; `x.network`, `x.volume`, `x.image`, `x.build`, `x.artifact` → `x-network.service`, `x-volume.service`, `x-image.service`, `x-build.service`, `x-artifact.service`.
 
-[↑ Go to TOC](#table-of-contents)
+In Podman 6 the generator also prints errors to stderr (6.1). See [Appendix 95](../modules/95-podman-6-changes.md).
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+[↑ Back to TOC](#table-of-contents)
+
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

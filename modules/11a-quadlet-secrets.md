@@ -15,6 +15,7 @@
 - [Lab: Quadlet Unit Consuming a Secret](#lab-quadlet-unit-consuming-a-secret)
 - [Reading the Secret Inside Your App](#reading-the-secret-inside-your-app)
 - [Rotation](#rotation)
+  - [Rotation Procedure](#rotation-procedure)
 - [Multi-Secret Services](#multi-secret-services)
 - [systemd Credentials as an Alternative](#systemd-credentials-as-an-alternative)
 - [What This Does NOT Solve](#what-this-does-not-solve)
@@ -25,7 +26,7 @@
 This add-on to Module 11 shows how to run reboot-safe services while keeping secret material out of unit files and environment variables.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Learning Goals
 
@@ -39,7 +40,7 @@ This add-on to Module 11 shows how to run reboot-safe services while keeping sec
 - Know when to use systemd credentials vs Podman secrets.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Why This Matters at the systemd Level
 
@@ -68,7 +69,7 @@ Secret=db_password
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Recommended Pattern
 
@@ -90,7 +91,7 @@ Guidelines:
 - Never use `Environment=DB_PASSWORD=...` for secret material.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Where Secrets Are Stored
 
@@ -113,7 +114,7 @@ The default driver (`file`) stores blobs on disk with filesystem permissions res
 For encrypted-at-rest or multi-host distribution, see Module 90.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## The Three Levels of "Not in the Unit File"
 
@@ -128,7 +129,7 @@ There are three levels of secret hygiene. Be explicit about which level you are 
 Most workloads need Level 1. Level 2 (systemd credentials) is useful for bootstrapping secrets into containers without even a local secrets store.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Lab: Quadlet Unit Consuming a Secret
 
@@ -216,14 +217,13 @@ journalctl --user -u example-app.service -n 50 --no-pager  # inspect logs — no
 
 ```bash
 systemctl --user stop example-app.service                        # stop the service
-systemctl --user disable example-app.service 2>/dev/null || true  # disable if enabled
-rm -f ~/.config/containers/systemd/example-app.container         # remove Quadlet file
-systemctl --user daemon-reload                                    # remove generated unit
+podman quadlet rm example-app.container                           # remove the file + daemon-reload (Podman 5.6+)
+# Older Podman: rm -f ~/.config/containers/systemd/example-app.container && systemctl --user daemon-reload
 podman secret rm db_password                                      # remove the secret
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Reading the Secret Inside Your App
 
@@ -264,7 +264,7 @@ spring.config.import=configtree:/run/secrets/
 **Important**: trim the value. `echo 'value' | podman secret create` adds a newline. `printf '%s' "$VALUE"` does not. Do not put the literal value on the `printf` command line.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Rotation
 
@@ -327,7 +327,7 @@ podman secret rm db_password  # delete old secret — rollback no longer possibl
 **Rule**: never remove the old secret before the new deployment is verified and the rollback window has passed.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Multi-Secret Services
 
@@ -356,7 +356,7 @@ Secret=api_key,target=/etc/myapp/api.key,mode=0400,uid=1001
 You can change one `Secret=` name without touching the others. A new name or a new value is visible only after that container restarts. The mount is created when the container starts.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## systemd Credentials as an Alternative
 
@@ -379,7 +379,7 @@ The systemd credentials approach is more appropriate for:
 See the systemd documentation linked in Further Reading for details.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## What This Does NOT Solve
 
@@ -394,7 +394,7 @@ Podman secrets + Quadlet solves local-machine secret hygiene. It does not solve:
 | Audit trail of who read which secret | External secrets manager with audit logging |
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Checkpoint
 
@@ -405,7 +405,7 @@ Podman secrets + Quadlet solves local-machine secret hygiene. It does not solve:
 - You can explain what Podman secrets do NOT protect against.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Quick Quiz
 
@@ -422,7 +422,7 @@ Podman secrets + Quadlet solves local-machine secret hygiene. It does not solve:
 6) What does the `mode=0400,uid=1001` option on `Secret=` control?
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Further Reading
 
@@ -434,6 +434,8 @@ Podman secrets + Quadlet solves local-machine secret hygiene. It does not solve:
 - Module 90: External Secrets Survey — HashiCorp Vault, AWS SSM
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

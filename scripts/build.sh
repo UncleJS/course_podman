@@ -16,5 +16,5 @@ TXT
 }
 case "${1:-}" in -h|--help) usage; exit 0 ;; "") ;; *) usage >&2; exit 2 ;; esac
 
-podman build --pull=missing --layers=false --label "$REPO_LABEL" -t "$IMAGE" -f Containerfile .
+podman build --pull=missing --layers=false --build-arg "BASE_IMAGE=$BASE_IMAGE" --label "$REPO_LABEL" -t "$IMAGE" -f Containerfile .
 echo "Built $IMAGE"

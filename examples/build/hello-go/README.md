@@ -20,16 +20,17 @@ This example demonstrates a multi-stage build that produces a small runtime imag
 podman build -t localhost/hello-go:1 examples/build/hello-go  # build an image
 ```
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Run
 
 ```bash
-podman run --rm -p 10125:8080 localhost/hello-go:1  # run a container
+podman run -d --rm --name hello-go -p 127.0.0.1:10125:8080 localhost/hello-go:1  # -d: run in the background so the shell is free for curl
 curl -sS http://127.0.0.1:10125/  # verify HTTP endpoint
+podman stop hello-go  # stop it; --rm removes the container
 ```
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Architecture note
 
@@ -40,6 +41,8 @@ The Containerfile does not force `GOARCH=amd64`.
 
 If you see `exec format error`, your build architecture and runtime architecture do not match.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

@@ -25,7 +25,7 @@
 - [Further Reading](#further-reading)
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Learning Goals
 
@@ -37,7 +37,7 @@
 - Authenticate to a registry without leaking credentials to shell history.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## What Is an Image
 
@@ -64,7 +64,7 @@ Key properties:
 - **The image digest** is a SHA256 of the image manifest (which includes all layer digests). It is globally unique and immutable.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Tags vs Digests
 
@@ -96,7 +96,7 @@ flowchart LR
 **For production**: pin by digest. Record it. Upgrade by explicitly choosing a new digest.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Fully Qualified Image Names
 
@@ -115,34 +115,63 @@ nginx:stable        # short name — Podman must guess the registry
 alpine              # even shorter — registry AND tag are guessed
 ```
 
-**Why it matters**: short-name resolution depends on `/etc/containers/registries.conf` and the alias files under `registries.conf.d/`. Search registries look up the **same** short name; they do not rename `alpine` to a UBI repository. On Fedora and RHEL, `short-name-mode` is often `enforcing`, and `alpine` is already aliased to `docker.io/library/alpine`, so that name never walks the search list. A name that is **not** in the alias file is what triggers the prompt.
+**Why it matters**: short-name resolution depends on `registries.conf` and the alias files under `registries.conf.d/` (the next section shows where they live). Search registries look up the **same** short name; they do not rename `alpine` to a UBI repository. On Fedora and RHEL, `short-name-mode` is often `enforcing`, and `alpine` is already aliased to `docker.io/library/alpine`, so that name never walks the search list. A name that is **not** in the alias file is what triggers the prompt.
 
 Short names in labs are fine for exploration. Short names in scripts, Containerfiles, and Quadlet units should be replaced with fully qualified names.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Short-Name Resolution and registries.conf
 
-Podman's short-name resolution is configured in `/etc/containers/registries.conf` (system-wide) and `~/.config/containers/registries.conf` (per-user).
+Podman reads **one** main `registries.conf`, the first that exists of:
 
-**View system config:**
+1. `~/.config/containers/registries.conf` (per user)
+2. `/etc/containers/registries.conf` (admin override)
+3. `/usr/share/containers/registries.conf` (vendor default)
+
+The files are not merged. A user file **replaces** the system file completely, including its search list and its `short-name-mode`. Drop-in files in `registries.conf.d/` are then read on top of the main file, sorted by file name, from `~/.config/containers/registries.conf.d/`, `/etc/containers/registries.conf.d/` and `/usr/share/containers/registries.conf.d/` (plus `registries.rootless.conf.d/` variants). To change one setting, add a drop-in instead of copying the whole file.
+
+> **Changed in Podman 6:** The vendor defaults moved to `/usr/share/containers/`. On RHEL 10.3 `/etc/containers/registries.conf` does not exist until an admin creates one. The old v1 syntax (`[registries.search]`) is rejected. See [Appendix 95](95-podman-6-changes.md).
+>
+> **Podman 5.x:** The default file is `/etc/containers/registries.conf`. A user file in `~/.config/containers/` still replaces it.
+
+**View the config in use:**
 
 ```bash
-cat /etc/containers/registries.conf  # show registry search order and aliases
+for f in ~/.config/containers/registries.conf /etc/containers/registries.conf /usr/share/containers/registries.conf; do
+  [ -e "$f" ] && { echo "in use: $f"; break; }  # checked in precedence order; the first that exists wins
+done
+ls /usr/share/containers/registries.conf.d/ /etc/containers/registries.conf.d/  # drop-ins and alias files
+podman info --format '{{json .Registries}}'  # the search list Podman actually uses
 ```
 
 **Common settings:**
 
 ```toml
-# /etc/containers/registries.conf — search list (Fedora/RHEL put Fedora and Red Hat before docker.io)
-unqualified-search-registries = ["registry.fedoraproject.org", "registry.access.redhat.com", "docker.io"]
+# /usr/share/containers/registries.conf on RHEL 10.3: the search list
+unqualified-search-registries = ["registry.access.redhat.com", "registry.redhat.io", "docker.io"]
+short-name-mode = "enforcing"
 
-# /etc/containers/registries.conf.d/000-shortnames.conf — aliases win before the search list
+# /usr/share/containers/registries.conf.d/000-shortnames.conf: aliases win before the search list
 [aliases]
 "alpine" = "docker.io/library/alpine"
 "fedora" = "registry.fedoraproject.org/fedora"
 ```
+
+Fedora puts `registry.fedoraproject.org` first in its search list.
+
+**Change one setting with a drop-in** (per user, does not hide the system file):
+
+```bash
+mkdir -p ~/.config/containers/registries.conf.d
+cat > ~/.config/containers/registries.conf.d/50-course.conf <<'TOML'
+[aliases]
+"course-alpine" = "docker.io/library/alpine"
+TOML
+```
+
+Remove it again with `rm ~/.config/containers/registries.conf.d/50-course.conf` when you are done.
 
 `[[registry.aliases]]` is not valid `registries.conf` syntax. The table is `[aliases]`. `[[registry]]` and `[[registry.mirror]]` are the array tables that do exist.
 
@@ -151,7 +180,7 @@ On RHEL and Fedora, `short-name-mode = "enforcing"` prompts when a short name ha
 In automation (scripts, CIs, Containerfiles), always use fully qualified names to avoid this prompt.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Lab: Pull by Tag, Record Digest
 
@@ -192,7 +221,7 @@ podman system df  # images section — pinned and tag-based share the same layer
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Registry Authentication
 
@@ -220,7 +249,7 @@ podman login --username myuser --password-stdin docker.io < /run/secrets/registr
 For CI environments, use environment variables supported by your registry or pass a pre-created `auth.json` via `--authfile`.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Image Metadata: ENTRYPOINT vs CMD
 
@@ -265,7 +294,7 @@ podman image inspect docker.io/library/nginx:stable --format '{{.Config.ExposedP
 Note: `ExposedPorts` is documentation — it does not automatically publish ports. You must use `-p host:container` to publish.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Inspecting Image Layers
 
@@ -294,7 +323,7 @@ podman diff mycontainer  # show what changed in the writable layer vs the image
 This is useful after running a container to see what it wrote.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Lab: Local Tagging
 
@@ -327,7 +356,7 @@ podman images | grep nginx         # original docker.io tag still exists
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Lab (Optional): Push to a Local Registry
 
@@ -336,7 +365,7 @@ This teaches the full pull → build → tag → push flow without needing a rea
 **Step 1: Start a local registry:**
 
 ```bash
-podman run -d --name registry -p 10128:5000 docker.io/library/registry:2  # start local registry
+podman run -d --name registry -p 127.0.0.1:10128:5000 docker.io/library/registry:2  # local registry, loopback only
 ```
 
 **Step 2: Tag and push to the local registry:**
@@ -359,13 +388,15 @@ podman pull --tls-verify=false localhost:10128/alpine:course # pull from local r
 **Step 4: Cleanup:**
 
 ```bash
-podman rm -f registry  # stop and remove the local registry container
+podman rm -f registry                         # stop and remove the local registry container
+podman rmi localhost:10128/alpine:course      # remove the pulled copy
+podman rmi docker.io/library/registry:2       # remove the registry image
 ```
 
 For a production-grade local registry with TLS, use certificates and a proper configuration. The Registry v2 API documentation in Further Reading explains how.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Lab (Optional): Save and Load
 
@@ -384,8 +415,14 @@ Note:
 - The default format is `docker-archive`. After `load`, the image ID is still there. `podman images --digests` commonly shows `<none>` for the registry digest (`RepoDigest`). Content identity survived; the registry reference did not.
 - Multiple images can be saved in one tar: `podman save -o multi.tar image1 image2`.
 
+Cleanup:
 
-[↑ Go to TOC](#table-of-contents)
+```bash
+rm -f nginx.tar  # the archive is no longer needed
+```
+
+
+[↑ Back to TOC](#table-of-contents)
 
 ## Image Storage on Disk
 
@@ -414,11 +451,14 @@ podman image prune -a -f  # remove all images not used by any container
 
 ```bash
 podman rmi docker.io/library/nginx:stable  # remove by tag
-podman rmi sha256:<digest>                  # remove by digest
+podman rmi <image-id>                       # remove by image ID (first 12 characters are enough)
+podman rmi docker.io/library/nginx@sha256:<digest>  # remove by repository digest
 ```
 
+The image ID (from `podman images`) is the hash of the image config. The digest (from `podman images --digests`) is the hash of the registry manifest. They are different values.
 
-[↑ Go to TOC](#table-of-contents)
+
+[↑ Back to TOC](#table-of-contents)
 
 ## Checkpoint
 
@@ -429,7 +469,7 @@ podman rmi sha256:<digest>                  # remove by digest
 - You understand why fully qualified image names matter in automation.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Quick Quiz
 
@@ -444,7 +484,7 @@ podman rmi sha256:<digest>                  # remove by digest
 5) You run `podman history myimage` and see that a `RUN` step near the bottom has a very large size and a secret-looking value in the command. What is the security implication?
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Further Reading
 
@@ -455,6 +495,8 @@ podman rmi sha256:<digest>                  # remove by digest
 - Docker Registry HTTP API V2: https://distribution.github.io/distribution/spec/api/
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

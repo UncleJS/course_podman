@@ -20,17 +20,17 @@ Module checkpoints are ungraded self-checks. Sit **Exam A** after Module 10. Sit
 
 Each exam is 20 points. A pass is 14. An A+ is 18 or higher, with every item that says "required" present. Partial credit is allowed on a required item only when the runbook shows the command and the observed result.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Module Checkpoints
 
 Each module ends with a checkpoint. Treat it as "must be able to do without notes". Checkpoints are not graded and are not copied into this file.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Practical Exam A (Mid-Course)
 
-Sit this after Module 10. It uses `podman ps -a`, `podman logs`, and `podman inspect` from Module 02, plus the rule that a fix does not require a new image. Module 13 Drill 1 is the case where `podman run` fails before a container exists. This exam is not that case.
+Sit this after Module 10. It uses `podman ps -a`, `podman logs`, and `podman inspect` from Module 02, plus the rule that a fix does not require a new image. Module 13 Drill 1 is a different case: there `podman run` fails to start the container (port in use), so it stays in Created state with empty logs. In this exam the container starts and then exits, so its logs explain why.
 
 Scenario:
 
@@ -51,7 +51,7 @@ Requirements:
 | 4 | One change that makes the container stay up, without `podman build` |
 | 4 | No secret value printed in the runbook or the terminal transcript |
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Practical Exam B (Final)
 
@@ -80,6 +80,8 @@ Requirements:
 | 4 | A logical backup restores onto a clean volume, and a query shows the restored rows |
 | 4 | `podman image inspect --format '{{.Digest}}'` is recorded before the change, the unit is pinned with `@sha256:<hex>` once, and rollback returns to that digest |
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

@@ -26,27 +26,30 @@ This example builds a tiny HTTP server using Bun with:
 podman build --format docker -t localhost/hello-bun:1 examples/build/hello-bun  # build an image
 ```
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Run
 
 ```bash
-podman run --rm -p 10127:3000 localhost/hello-bun:1  # run a container
+podman run -d --rm --name hello-bun -p 127.0.0.1:10127:3000 localhost/hello-bun:1  # -d: run in the background so the shell is free for curl
 curl -sS http://127.0.0.1:10127/  # verify HTTP endpoint
 curl -sS http://127.0.0.1:10127/healthz  # verify HTTP endpoint
+podman stop hello-bun  # stop it; --rm removes the container
 ```
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Inspect health
 
 ```bash
-podman run -d --name hb -p 10127:3000 localhost/hello-bun:1  # run a container
+podman run -d --name hb -p 127.0.0.1:10127:3000 localhost/hello-bun:1  # run a container
 podman healthcheck run hb  # run the container healthcheck
 podman inspect hb --format '{{json .State.Health}}'  # inspect container/image metadata
 podman rm -f hb  # stop and remove the container
 ```
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

@@ -27,7 +27,7 @@
 
 Podman pods group multiple containers so they share certain namespaces — most importantly the **network namespace**. Understanding pods unlocks the sidecar pattern and is the conceptual bridge to Kubernetes.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -42,7 +42,7 @@ By the end of this module you will be able to:
 - Decide when to use a pod vs when to use a shared network.
 - Know how Podman pods relate to Kubernetes pods.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -63,9 +63,9 @@ graph TD
     HOST["Host"] -->|"port 10120 -> :80"| INF
 ```
 
-The key insight: **port publishing is attached to the pod, not to individual containers**. When you publish `-p 10120:80`, that binding lives on the infra container. Any container in the pod that listens on port 80 is reachable at `127.0.0.1:10120` from outside.
+The key insight: **port publishing is attached to the pod, not to individual containers**. When you publish `-p 127.0.0.1:10120:80`, that binding lives on the infra container. Any container in the pod that listens on port 80 is reachable at `127.0.0.1:10120` from outside.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -77,11 +77,11 @@ Pods are useful when:
 
 2. **You want a single unit of deployment for a tightly-coupled pair** — if two containers are always deployed together, always stopped together, and always communicate on localhost, a pod models that relationship explicitly.
 
-3. **You are bridging to Kubernetes YAML** — Podman's pod model is intentionally similar to Kubernetes pods. If you plan to export your workload to a cluster, designing with pods now makes the `podman generate kube` output meaningful.
+3. **You are bridging to Kubernetes YAML** — Podman's pod model is intentionally similar to Kubernetes pods. If you plan to export your workload to a cluster, designing with pods now makes the `podman kube generate` output meaningful (`podman generate kube` is the older name and still works).
 
 They are **not required** for most workloads. If two services just need to talk to each other over a network and are independently scaled/deployed, a user-defined network is simpler and more flexible.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -92,16 +92,24 @@ Every Podman pod contains an **infra container** — a minimal container that do
 Why is this necessary? Linux namespaces are owned by processes. If all containers in a pod shared namespaces directly, the first container to exit would destroy the namespace, killing the network for all other containers. The infra container solves this: it holds the namespace open for the lifetime of the pod, regardless of which application containers start or stop.
 
 ```bash
-podman pod create --name webpod -p 10120:80  # create a pod
-podman pod ps  # list pods — shows 1 container (the infra container)
-podman ps --pod  # show all containers including the infra container
+podman pod create --name infra-demo -p 127.0.0.1:10120:80  # create a pod
+podman pod ps     # list pods: 1 container (the infra container), status Created
+podman ps -a --pod  # -a: the infra container is Created, not running yet
 ```
 
-You will see a container named something like `webpod-infra`. It is always present and should be left alone. When you `podman pod rm`, the infra container is removed automatically.
+By default the infra container is named after the pod's ID, for example `4b24fcf83ca7-infra`, not after the pod's name. Pass `--infra-name` if you want a predictable name (the lab below does). The infra container should be left alone. When you `podman pod rm`, it is removed automatically.
 
-> **Note:** The infra container uses a very small image (`k8s.gcr.io/pause` or a Podman equivalent). It consumes almost no resources. Do not be alarmed by seeing it.
+The infra container and the pod stay in the `Created` state until you run `podman pod start` or add the first container with `podman run --pod`. Published ports are bound only then, so a port conflict shows up at start, not at create.
 
-[↑ Go to TOC](#table-of-contents)
+> **Note:** The infra container has no image. Podman runs its built-in `catatonit -P` pause process from a tiny generated root filesystem. It consumes almost no resources. Older Podman versions built a local `localhost/podman-pause` image for it, and Kubernetes uses `registry.k8s.io/pause`.
+
+Remove this demo pod before the next sections:
+
+```bash
+podman pod rm -f infra-demo  # remove the pod and its infra container
+```
+
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -131,7 +139,7 @@ flowchart TD
 - You are targeting Kubernetes and want YAML that maps cleanly.
 - You want a single `podman pod rm` to clean up everything atomically.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -164,7 +172,7 @@ Common sidecar examples:
 | TLS terminator | Handles TLS, forwards plain HTTP to the app on localhost |
 | Init sidecar | Runs a one-time setup step before the main container starts |
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -172,7 +180,7 @@ Common sidecar examples:
 
 ```bash
 # Create a pod with a published port
-podman pod create --name mypod -p 10120:80  # create a pod
+podman pod create --name mypod -p 127.0.0.1:10120:80  # create a pod (loopback only)
 
 # Add containers to an existing pod
 podman run -d --pod mypod --name web docker.io/library/nginx:stable  # run a container in a pod
@@ -194,7 +202,7 @@ podman pod rm -f mypod  # force stop and remove pod and all its containers
 
 > **Key lifecycle rule:** Stopping a pod stops all containers. Removing a pod removes all containers including the infra container. You cannot remove a pod's infra container independently.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -205,16 +213,16 @@ In this lab you will see localhost networking between two containers inside a po
 **Step 1 — Create a pod and publish a port**
 
 ```bash
-podman pod create --name webpod -p 10120:80  # create a pod
+podman pod create --name webpod --infra-name webpod-infra -p 127.0.0.1:10120:80  # create a pod
 ```
 
 Confirm the infra container was created:
 
 ```bash
-podman ps --pod  # list containers showing pod membership
+podman ps -a --pod  # list containers showing pod membership (-a: it is not running yet)
 ```
 
-You will see the infra container already running even though you have not added application containers yet.
+You will see `webpod-infra` in the `Created` state even though you have not added application containers yet. It starts together with the first container you add.
 
 **Step 2 — Run an HTTP server inside the pod**
 
@@ -273,7 +281,7 @@ Both containers will show the **same network namespace** — confirming they sha
 podman pod rm -f webpod  # stop and remove the pod and all its containers
 ```
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -285,7 +293,7 @@ This lab simulates a real-world pattern: the main app writes logs to a shared vo
 
 ```bash
 podman volume create logvol  # create a shared log volume
-podman pod create --name logpod -p 10121:80  # create the pod
+podman pod create --name logpod -p 127.0.0.1:10121:80  # create the pod (loopback only)
 ```
 
 **Step 2 — Start the app (nginx writing access logs)**
@@ -332,7 +340,7 @@ podman pod rm -f logpod  # remove the pod and all containers
 podman volume rm logvol  # remove the log volume
 ```
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -344,7 +352,7 @@ You can manage a pod with Quadlet using a `.pod` unit. Containers in the pod ref
 # ~/.config/containers/systemd/mypod.pod
 [Pod]
 PodName=mypod
-PublishPort=10120:80
+PublishPort=127.0.0.1:10120:80
 ```
 
 ```ini
@@ -364,11 +372,11 @@ Restart=always
 WantedBy=default.target
 ```
 
-The generated service for the pod is `mypod-pod.service`. Container units declare `After=` and `Requires=` on it automatically when using `Pod=`.
+The generated service for the pod is `mypod-pod.service`. Quadlet adds `BindsTo=mypod-pod.service` and `After=mypod-pod.service` to a container unit automatically when it uses `Pod=`, so the explicit `After=` above is optional. The container itself is named `systemd-web` unless you set `ContainerName=`.
 
 > See Module 11 for full Quadlet details.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -387,22 +395,22 @@ Podman's pod model is deliberately modeled after Kubernetes pods. The key simila
 | Liveness/readiness probes | Limited | ✅ |
 | Pod auto-restart policies | Via systemd | Via kubelet |
 
-The critical difference: **Podman pods run on a single machine**. Kubernetes pods can be scheduled to any node in the cluster. But because the interface is similar, a `podman generate kube mypod` can produce YAML that Kubernetes understands — making Podman pods a useful local prototyping tool.
+The critical difference: **Podman pods run on a single machine**. Kubernetes pods can be scheduled to any node in the cluster. But because the interface is similar, a `podman kube generate mypod` can produce YAML that Kubernetes understands — making Podman pods a useful local prototyping tool.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
 ## Pod Lifecycle Notes
 
-- **Creating a pod does not start application containers** — only the infra container starts automatically.
+- **Creating a pod starts nothing** — the pod and its infra container stay `Created` until `podman pod start` or the first `podman run --pod`.
 - **Stopping a pod stops all containers** — including the infra container.
 - **Removing a pod removes the infra container** — you cannot remove the infra container independently.
 - **A stopped pod retains its containers** — they can be started again with `podman pod start`.
-- **Exiting a container does not stop the pod** — other containers keep running; the pod remains in a degraded but not stopped state.
-- **Port conflicts are detected at pod creation time** — not at container start.
+- **Exiting a container does not stop the pod** — other containers keep running; `podman pod ps` shows the pod as `Degraded`.
+- **Port conflicts are detected when the pod starts** — not at `podman pod create`. The second pod that wants the same host port fails at `podman pod start` with `Address already in use` and stays `Created`.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -417,7 +425,7 @@ Before moving on, confirm you can answer these:
 - [ ] I have run the two-container pod lab and confirmed localhost access between containers.
 - [ ] I understand how Podman pods relate to Kubernetes pods.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -431,18 +439,20 @@ Before moving on, confirm you can answer these:
 
 4. What happens to the other containers in a pod when one container exits?
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
 ## Further Reading
 
 - `podman-pod(1)`: https://docs.podman.io/en/latest/markdown/podman-pod.1.html
-- `podman-generate-kube(1)`: https://docs.podman.io/en/latest/markdown/podman-generate-kube.1.html
+- `podman-kube-generate(1)`: https://docs.podman.io/en/latest/markdown/podman-kube-generate.1.html
 - Kubernetes Pods concept: https://kubernetes.io/docs/concepts/workloads/pods/
 - Sidecar containers (Kubernetes): https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
 - Quadlet pod units: https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

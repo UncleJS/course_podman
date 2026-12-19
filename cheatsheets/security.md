@@ -20,7 +20,7 @@
 - pin images by digest in production
 - do not use `--privileged`
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Hardening Flags (Examples)
 
@@ -36,7 +36,13 @@ podman run \
 
 Add `--cap-add=NET_BIND_SERVICE` only when the process binds a port below 1024. Publishing `-p 10120:80` still means the process inside binds port 80.
 
-[↑ Go to TOC](#table-of-contents)
+Images whose entrypoint drops privileges need more. The official `nginx` image with `--cap-drop=ALL` exits with `chown(...) failed (1: Operation not permitted)`; it needs `--cap-add=NET_BIND_SERVICE,CHOWN,SETUID,SETGID`. Prefer an image built to run unprivileged, for example `docker.io/nginxinc/nginx-unprivileged:stable` (port 8080, runs as UID 101), which works with `--cap-drop=ALL` and only `--tmpfs /tmp`.
+
+Test that a capability is really gone with a change the process cannot make: `chown 1:1 /tmp` fails without `CHOWN`. `chown 0 /tmp` succeeds anyway because it changes nothing.
+
+Podman has no built-in vulnerability scanner (`podman image scan` does not exist). Run a scanner such as Trivy or Grype in a container.
+
+[↑ Back to TOC](#table-of-contents)
 
 ## Quadlet keys
 
@@ -51,7 +57,7 @@ SecurityLabelDisable=false
 
 `CapDrop=` is not a Quadlet key. `SecurityLabelDisable=false` keeps SELinux on. `NoNewPrivileges=true` is the setuid control. `Notify=healthy` is what lets auto-update roll back a failed start.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## SELinux (Fedora/RHEL)
 
@@ -60,6 +66,8 @@ SecurityLabelDisable=false
 - `:Z` relabels the whole tree. Never use it on `$HOME` or `/`.
 - Audit denials: `sudo ausearch -m avc -ts recent` (the audit log is not readable rootless).
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

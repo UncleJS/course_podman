@@ -1,30 +1,44 @@
 #!/usr/bin/env bash
-set -euo pipefail
-
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# Copyright (C) 2026 UncleJS
 # Build a single course PDF using Podman containers only:
 # no host pandoc/LaTeX, no host python, no bind mounts (named-volume staging).
 # Output: dist/course_podman.md + dist/course_podman.pdf
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+cd "$ROOT_DIR"
 
-ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+usage() {
+  cat <<TXT
+Usage: scripts/build-course-pdf.sh [-h|--help]
+
+Regenerates dist/course_podman.md and dist/course_podman.pdf from README.md,
+COURSE_OUTLINE.md, MODULES.md (the module list and order), the modules, the
+cheatsheets, ASSESSMENTS.md, GLOSSARY.md and FAQ.md.
+
+Everything runs in containers ($PYTHON_IMAGE, $PANDOC_IMAGE).
+The repo is staged in the named volume $PDF_VOLUME, which is removed on exit.
+TXT
+}
+case "${1:-}" in -h|--help) usage; exit 0 ;; "") ;; *) usage >&2; exit 2 ;; esac
+
 OUT_DIR="$ROOT_DIR/dist"
-VOLUME="course-build-pdf"
-PYTHON_IMAGE="docker.io/library/python:3-alpine"
-PANDOC_IMAGE="docker.io/pandoc/latex:latest"
+VOLUME=$PDF_VOLUME
 
 mkdir -p "$OUT_DIR"
 
 cleanup() {
-  podman rm -f course-pdf-stage course-pdf-extract >/dev/null 2>&1 || true
+  podman rm -f --ignore "$PDF_STAGE" "$PDF_EXTRACT" >/dev/null 2>&1 || true
   podman volume rm -f "$VOLUME" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 cleanup
 
 # Stage the repo into a named volume (no bind mounts).
-podman volume create "$VOLUME" >/dev/null
-podman create --name course-pdf-stage -v "$VOLUME":/work "$PYTHON_IMAGE" true >/dev/null
-podman cp "$ROOT_DIR/." course-pdf-stage:/work/
-podman rm course-pdf-stage >/dev/null
+podman volume create --label "$REPO_LABEL" "$VOLUME" >/dev/null
+podman create --name "$PDF_STAGE" --label "$REPO_LABEL" -v "$VOLUME":/work "$PYTHON_IMAGE" true >/dev/null
+podman cp "$ROOT_DIR/." "$PDF_STAGE":/work/
+podman rm "$PDF_STAGE" >/dev/null
 
 # Assemble dist/course_podman.md inside a container (no host python).
 podman run --rm -i -v "$VOLUME":/work -e ROOT_DIR=/work "$PYTHON_IMAGE" python3 - <<'PY'
@@ -138,6 +152,7 @@ def anchorize(text: str, prefix: str) -> str:
 
     used: set[str] = set()
     frag_map: dict[str, str] = {}
+    seen: dict[str, int] = {}
     assigned: list[tuple[int, re.Match[str], str | None]] = []
     for i, m in found:
         title = m.group(2)
@@ -156,8 +171,12 @@ def anchorize(text: str, prefix: str) -> str:
                 n += 1
             assigned.append((i, m, eid))
         used.add(eid)
+        # GitHub suffixes repeated heading slugs with -1, -2, ... in order.
         for variant in slug_variants(title):
-            frag_map.setdefault(variant, eid)
+            count = seen.get(variant, 0)
+            key = variant if count == 0 else f"{variant}-{count}"
+            frag_map.setdefault(key, eid)
+            seen[variant] = count + 1
 
     by_piece: dict[int, list[tuple[re.Match[str], str | None]]] = {}
     for i, m, eid in assigned:
@@ -242,7 +261,11 @@ for fp in appendix:
 # Transliterate symbols pdflatex cannot typeset (sources keep the Unicode;
 # only this combined build output is downgraded to ASCII equivalents).
 LATEX_SAFE = {
-    "↑": "^",      # ↑ (Go to TOC links)
+    "↑": "^",      # ↑ (Back to TOC links)
+    "├": "|",      # box drawing in the README directory tree
+    "└": "`",
+    "│": "|",
+    "─": "-",
     "→": "->",     # →
     "←": "<-",     # ←
     "≥": ">=",     # ≥
@@ -274,8 +297,8 @@ podman run --rm \
     -V geometry:margin=1in
 
 # Extract the artifacts back out of the volume.
-podman create --name course-pdf-extract -v "$VOLUME":/work "$PYTHON_IMAGE" true >/dev/null
-podman cp course-pdf-extract:/work/dist/course_podman.md "$OUT_DIR/"
-podman cp course-pdf-extract:/work/dist/course_podman.pdf "$OUT_DIR/"
+podman create --name "$PDF_EXTRACT" --label "$REPO_LABEL" -v "$VOLUME":/work "$PYTHON_IMAGE" true >/dev/null
+podman cp "$PDF_EXTRACT":/work/dist/course_podman.md "$OUT_DIR/"
+podman cp "$PDF_EXTRACT":/work/dist/course_podman.pdf "$OUT_DIR/"
 
 printf '%s\n' "Wrote: $OUT_DIR/course_podman.md" "Wrote: $OUT_DIR/course_podman.pdf"

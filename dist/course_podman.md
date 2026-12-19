@@ -1,6 +1,6 @@
 ---
 title: "Podman Zero-to-Expert Course"
-date: "2026-11-24"
+date: "2026-12-19"
 ---
 
 # Front Matter {#book-front-matter}
@@ -8,12 +8,12 @@ date: "2026-11-24"
 ## README.md {#book-readmemd}
 
 # Podman Zero-to-Expert Course {#readme-podman-zero-to-expert-course}
-
-This is a course-in-a-repo for taking a learner from zero container knowledge to running rootless Podman services with systemd (Quadlet), with strong security and troubleshooting fundamentals.
-
 [![CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey)](LICENSE.md)
 [![RHEL 10](https://img.shields.io/badge/platform-RHEL%2010-red)](https://access.redhat.com/products/red-hat-enterprise-linux)
 [![Podman](https://img.shields.io/badge/Podman-rootless-purple)](https://podman.io)
+[![Podman 6.x](https://img.shields.io/badge/Podman-6.x-purple)](https://podman.io)
+
+This is a course-in-a-repo for taking a learner from zero container knowledge to running rootless Podman services with systemd (Quadlet), with strong security and troubleshooting fundamentals. It targets **Podman 6.1** on RHEL 10; where Podman 5.x differs, the modules add a `Podman 5.x:` note, and [Module 95](modules/95-podman-6-changes.md) lists every change between Podman 6 and older versions.
 
 
 ## Table of Contents {#readme-table-of-contents}
@@ -33,29 +33,43 @@ This is a course-in-a-repo for taking a learner from zero container knowledge to
 - Do the labs as you go; each module includes a small checklist.
 - Keep everything rootless unless the module explicitly says otherwise.
 
-[^ Go to TOC](#readme-table-of-contents)
+[^ Back to TOC](#readme-table-of-contents)
 
 ## Structure {#readme-structure}
 
-- `COURSE_OUTLINE.md`: the full syllabus and learning goals
-- `MODULES.md`: reading order
-- `modules/`: lesson content (Markdown)
-- `cheatsheets/`: quick references (see below)
-- `examples/`: example YAML and unit files
-- `ASSESSMENTS.md`: practical exams and rubrics (Exam A after Module 10, Exam B after the capstone)
-- `GLOSSARY.md`: terms used across the modules
-- `FAQ.md`: common gotchas and fast fixes
+```text
+course_podman/
+|-- README.md            this file
+|-- COURSE_OUTLINE.md    the full syllabus, learning goals and pacing
+|-- MODULES.md           reading order (the PDF build reads the module list from it)
+|-- ASSESSMENTS.md       practical exams and rubrics (Exam A after Module 10, Exam B after the capstone)
+|-- GLOSSARY.md          terms used across the modules
+|-- FAQ.md               common gotchas and fast fixes
+|-- REVIEW.md            review log: findings and fixes per Podman version checked
+|-- AGENTS.md            conventions for agents and contributors editing the repo
+|-- LICENSE.md           CC BY-NC-SA 4.0
+|-- modules/             lesson content: 00-14, 11a, 80 capstone, 90 survey, 95 Podman 6 appendix
+|-- cheatsheets/         quick references (see below)
+|-- examples/            lab files: build/, exams/, kube/, quadlet/, stack/, systemd-user/
+|-- dist/                generated: course_podman.md + course_podman.pdf (scripts/build-course-pdf.sh)
+|-- slides/              generated: one .odp deck per module + combined deck (scripts/build-slides.sh)
+|-- scripts/             lifecycle scripts for the course viewer + the PDF/slide build scripts
+|-- quadlet/             Quadlet units of the course viewer pod (course-podman.pod, course-podman-web.container)
+|-- site/                nginx config and index page of the course viewer
+`-- Containerfile        course viewer image (nginx-unprivileged + the course files)
+```
 
 Module numbering:
 
 - `00`–`14`: the core sequence, read in order.
 - `11a`: an add-on to Module 11 (secrets with Quadlet + systemd).
-- `80`: the capstone project; `90`: an optional elective/survey. The gaps are intentional — they separate the core sequence from the capstone and electives.
+- `80`: the capstone project; `90`: an optional elective/survey; `95`: appendix, Podman 6 vs older versions (reference). The gaps are intentional — they separate the core sequence from the capstone, electives and appendix.
 
 Suggested path:
 
 - Start with `modules/00-setup.md`
 - Continue in numeric order
+- Coming from Podman 4.x/5.x, or still on 5.x? Read `modules/95-podman-6-changes.md` after Module 00
 - After Module 10, sit Exam A in `ASSESSMENTS.md`
 - After Module 80, sit Exam B
 - Keep `GLOSSARY.md` open when a term is new
@@ -68,7 +82,7 @@ Cheatsheets (use alongside the modules, and as a post-course reference):
 - [`cheatsheets/security.md`](cheatsheets/security.md): hardening flags and SELinux labels (Module 12)
 - [`cheatsheets/troubleshooting.md`](cheatsheets/troubleshooting.md): symptom -> diagnosis -> fix tables (Module 13)
 
-[^ Go to TOC](#readme-table-of-contents)
+[^ Back to TOC](#readme-table-of-contents)
 
 ## Safety {#readme-safety}
 
@@ -76,14 +90,14 @@ Cheatsheets (use alongside the modules, and as a post-course reference):
 - Never put secret material in images, unit files, or logs.
 - If you are on a shared system, treat this repo's lab values as examples only.
 
-[^ Go to TOC](#readme-table-of-contents)
+[^ Back to TOC](#readme-table-of-contents)
 
 ## Conventions {#readme-conventions}
 
 - Secrets are delivered as files mounted at runtime (not environment variables).
 - Production baseline uses rootless Podman + systemd user services (Quadlet-first).
 
-[^ Go to TOC](#readme-table-of-contents)
+[^ Back to TOC](#readme-table-of-contents)
 
 ## Ports {#readme-ports}
 
@@ -104,7 +118,7 @@ This repo owns the host port range **10120-10129** (recorded as `COURSE_PORT_RAN
 
 Labs that run at the same time use different ports. A lab's cleanup step frees its ports before a later lab reuses them. Databases are never published.
 
-[^ Go to TOC](#readme-table-of-contents)
+[^ Back to TOC](#readme-table-of-contents)
 
 ## Course Viewer and Scripts {#readme-course-viewer-and-scripts}
 
@@ -116,44 +130,47 @@ scripts/start.sh      # systemctl --user start the pod, print the URL
 scripts/stop.sh       # systemctl --user stop the pod
 scripts/restart.sh    # stop, then start
 scripts/build.sh      # rebuild the image only
-scripts/uninstall.sh  # stop and remove container, pod, image, unused base image
-scripts/uninstall.sh --purge --remove-quadlets  # also volumes (build leftovers) and the installed units
+scripts/uninstall.sh  # stop and remove container, pod, image, build leftovers, unused base/build images
+scripts/uninstall.sh --purge --remove-quadlets  # also volumes and the installed units
+scripts/build-course-pdf.sh  # regenerate dist/ (containerized pandoc)
+scripts/build-slides.sh      # regenerate slides/ (containerized python + odfpy)
 ```
 
 | Script | Does |
 |--------|------|
 | `install.sh` | Checks prerequisites, builds `localhost/course-podman-web:latest`, renders `quadlet/*` into `~/.config/containers/systemd/`, runs `systemctl --user daemon-reload`. |
-| `build.sh` | Builds or rebuilds the viewer image. |
+| `build.sh` | Builds or rebuilds the viewer image from the pinned base `docker.io/nginxinc/nginx-unprivileged:1.30-alpine`. |
 | `start.sh` | Starts `course-podman-pod.service` and `course-podman-web.service`, prints the URL. |
 | `stop.sh` | Stops both services. |
 | `restart.sh` | Runs `stop.sh`, then `start.sh`. |
-| `uninstall.sh` | Removes everything the viewer needed; `--purge` also removes volumes, `--remove-quadlets` the installed units. Reports leftovers and exits non-zero if any remain. |
-| `build-course-pdf.sh` | Regenerates `dist/course_podman.md` and `.pdf` in containers. |
-| `build-slides.sh` | Regenerates `slides/*.odp` in a container. |
+| `uninstall.sh` | Removes everything the viewer needed, plus leftover PDF/slide build containers and `course-build-*` staging volumes and the pinned base/build images (kept, with a note, if something else still uses them); `--purge` also removes volumes, `--remove-quadlets` the installed units. Checks for leftovers by the label `io.github.unclejs.repo=course_podman` and by name, and exits non-zero if any of this instance remain. |
+| `build-course-pdf.sh` | Regenerates `dist/course_podman.md` and `.pdf` in containers (`python:3.13-alpine`, `pandoc/latex:3.14`); the module list comes from `MODULES.md`. |
+| `build-slides.sh` | Regenerates `slides/*.odp` in a container (`python:3.13-alpine`, `odfpy==1.4.1` installed inside it). |
 
-Every script supports `-h`/`--help` and works from any directory. Shared names and ports live in `scripts/common.sh`.
+Every script supports `-h`/`--help` and works from any directory. Shared names, ports and pinned image tags live in `scripts/common.sh`.
 
 A second, separate instance (for example for testing) gets its own names and ports: `JOB=<slug> PORT_OFFSET=<n> scripts/install.sh` (and the same variables for every other script) suffixes every name with `-<slug>` and adds `<n>` to the published port. `JOB=<slug> scripts/uninstall.sh --purge --remove-quadlets` removes only that instance.
 
-[^ Go to TOC](#readme-table-of-contents)
+[^ Back to TOC](#readme-table-of-contents)
 
 ## Suggested Pacing {#readme-suggested-pacing}
 
 See `COURSE_OUTLINE.md` for rough time estimates per module.
 
-[^ Go to TOC](#readme-table-of-contents)
+[^ Back to TOC](#readme-table-of-contents)
 
-
-# License {#readme-license}
+## License {#readme-license}
 
 This project is licensed under the
 Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0).
 
 https://creativecommons.org/licenses/by-nc-sa/4.0/
 
-[^ Go to TOC](#readme-table-of-contents)
+[^ Back to TOC](#readme-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -175,9 +192,9 @@ Goal: take an absolute beginner to an operator who can build, run, secure, and t
 Assumptions:
 
 - Learners have basic command line familiarity by the end of Module 2.
-- Labs target Fedora/RHEL-like systems with systemd. Where commands differ across distros, modules call it out.
+- Labs target Fedora/RHEL-like systems with systemd and Podman 6.1. Where commands differ across distros, modules call it out; where Podman 5.x differs, a `Podman 5.x:` note gives the old command (Module 95 lists every change).
 
-[^ Go to TOC](#outline-table-of-contents)
+[^ Back to TOC](#outline-table-of-contents)
 
 ## Modules {#outline-modules}
 
@@ -199,8 +216,9 @@ Assumptions:
 14. Maintenance and auto-updates (policy, `podman auto-update`, safe rollouts)
 80. Capstone (Quadlet stack with secrets, backups, upgrades, rollback)
 90. External secrets survey (thorough intro; optional implementation paths)
+95. Appendix: Podman 6 — what changed (comparison with Podman 4.x/5.x, upgrade checklist; reference)
 
-[^ Go to TOC](#outline-table-of-contents)
+[^ Back to TOC](#outline-table-of-contents)
 
 ## Suggested Pacing (Rough Estimates) {#outline-suggested-pacing-rough-estimates}
 
@@ -224,10 +242,13 @@ These are rough time boxes for a first pass (reading + doing the labs).
 - Module 14: 45-75 min
 - Module 80 (Capstone): 3-6 hours, then Practical Exam B (`ASSESSMENTS.md`)
 - Module 90 (Survey): 45-90 min
+- Module 95 (Appendix, Podman 6 changes): 30-45 min, reference
 
-[^ Go to TOC](#outline-table-of-contents)
+[^ Back to TOC](#outline-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -247,7 +268,7 @@ These are rough time boxes for a first pass (reading + doing the labs).
 
 ## Reading Order {#modules-reading-order}
 
-Numbering: `00`–`14` form the core sequence; `11a` is an add-on to Module 11; `80` is the capstone and `90` an optional elective — the gaps before them are intentional.
+Numbering: `00`–`14` form the core sequence; `11a` is an add-on to Module 11; `80` is the capstone, `90` an optional elective and `95` a reference appendix (Podman 6 changes) — the gaps before them are intentional.
 
 - `modules/00-setup.md`
 - `modules/01-containers-101.md`
@@ -267,8 +288,9 @@ Numbering: `00`–`14` form the core sequence; `11a` is an add-on to Module 11; 
 - `modules/14-autoupdate.md`
 - `modules/80-capstone.md`
 - `modules/90-external-secrets-survey.md`
+- `modules/95-podman-6-changes.md` (appendix: Podman 6 vs older versions; read after Module 00 or whenever a command differs)
 
-[^ Go to TOC](#modules-table-of-contents)
+[^ Back to TOC](#modules-table-of-contents)
 
 ## Quick References {#modules-quick-references}
 
@@ -280,16 +302,18 @@ Cheatsheets to keep open while doing the labs:
 - `cheatsheets/security.md` — hardening flags and SELinux labels
 - `cheatsheets/troubleshooting.md` — symptom -> diagnosis -> fix
 
-[^ Go to TOC](#modules-table-of-contents)
+[^ Back to TOC](#modules-table-of-contents)
 
 ## Glossary and exams {#modules-glossary-and-exams}
 
 - `GLOSSARY.md` — terms (pasta, Quadlet, seccomp, AutoUpdate, and the rest)
 - `ASSESSMENTS.md` — Exam A after Module 10, Exam B after Module 80. Checkpoints in each module stay ungraded.
 
-[^ Go to TOC](#modules-table-of-contents)
+[^ Back to TOC](#modules-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -325,19 +349,20 @@ Cheatsheets to keep open while doing the labs:
 This course targets Fedora/RHEL-like systems with systemd, using rootless Podman.
 
 
-[^ Go to TOC](#m00-table-of-contents)
+[^ Back to TOC](#m00-table-of-contents)
 
 ## Learning Goals {#m00-learning-goals}
 
 - Install Podman and verify basic functionality.
 - Confirm your system supports rootless containers (subuid/subgid).
 - Know where logs and state live for rootless Podman.
-- Confirm cgroups v2 is enabled (required for Quadlet).
+- Confirm cgroups v2 is enabled (required by Podman 6).
+- Confirm Podman uses SQLite, netavark and pasta (the Podman 6 baseline).
 - Set up a lab workspace and a few safety defaults.
 - Enable lingering for boot-safe user services.
 
 
-[^ Go to TOC](#m00-table-of-contents)
+[^ Back to TOC](#m00-table-of-contents)
 
 ## Why Fedora/RHEL and Why Rootless {#m00-why-fedorarhel-and-why-rootless}
 
@@ -364,9 +389,11 @@ graph TD
 ```
 
 
-[^ Go to TOC](#m00-table-of-contents)
+[^ Back to TOC](#m00-table-of-contents)
 
 ## Install {#m00-install}
+
+> **One-time admin prerequisite:** installing the Podman package needs `sudo`. Everything after that runs rootless as your own user.
 
 **Fedora:**
 
@@ -396,14 +423,32 @@ rpm -q crun 2>/dev/null || true         # OCI runtime version
 uname -r                                # kernel version
 ```
 
-This course assumes **Podman 5** on RHEL 10 or current Fedora, with cgroups v2 (kernel >= 5.2). Podman 4.4 introduced Quadlet, but a 4.4 host still defaults rootless networking to slirp4netns. Podman 5 defaults to pasta. The version table later in this module is feature history, not the course baseline.
+This course assumes **Podman 6.1** on RHEL 10.3 or current Fedora, with cgroups v2. Podman 6 needs cgroups v2, the SQLite database, the netavark network backend and pasta for rootless networking. The older options (cgroups v1, BoltDB, CNI, slirp4netns) were removed in 6.0. The version table later in this module is feature history, not the course baseline.
+
+> **Podman 5.x:** Most labs work unchanged on Podman 5.x. Where a command or its output differs, the module shows the Podman 5.x form in a note like this one. [Appendix 95](95-podman-6-changes.md) lists every difference.
+
+**Pre-flight check.** Run this once before you start, and again before you upgrade an existing host to Podman 6:
+
+```bash
+podman info --format '{{.Host.DatabaseBackend}} {{.Host.NetworkBackend}} {{.Host.RootlessNetworkCmd}} {{.Host.CgroupsVersion}}'
+```
+
+Expected output on Podman 6:
+
+```
+sqlite netavark pasta v2
+```
+
+> **Podman 5.x:** The same command works. If it prints `boltdb`, `cni`, `slirp4netns` or `v1`, fix that before you upgrade: Podman 6 cannot use any of them. Run `podman system migrate --migrate-db` to move a BoltDB database to SQLite (Podman 6 also migrates it automatically on first start).
 
 
-[^ Go to TOC](#m00-table-of-contents)
+[^ Back to TOC](#m00-table-of-contents)
 
 ## cgroups v2 Check (Required) {#m00-cgroups-v2-check-required}
 
-**Quadlet requires cgroups v2.** Without it, `systemctl --user daemon-reload` generates units that may fail to enforce resource limits.
+**Podman 6 requires cgroups v2.** Podman 6.0 removed cgroups v1 support, so Podman does not run at all on a v1 host. Quadlet and rootless resource limits need v2 on older Podman versions too.
+
+> **Changed in Podman 6:** cgroups v1 support is gone. See [Appendix 95](95-podman-6-changes.md).
 
 **Check:**
 
@@ -413,10 +458,10 @@ podman info --format '{{.Host.CgroupsVersion}}'  # expected: v2
 
 Expected output: `v2`
 
-If you see `v1`:
-- On RHEL 8 or older kernels, cgroups v2 may not be the default.
-- You can enable it: add `systemd.unified_cgroup_hierarchy=1` to the kernel command line in GRUB and reboot.
-- For this course, upgrading to RHEL 9/10 or Fedora >= 31 is the easier path.
+If you see `v1` (only possible on Podman 5.x or older):
+- RHEL 8 boots with cgroups v1 by default. RHEL 9, RHEL 10 and Fedora >= 31 use v2.
+- You can enable v2: add `systemd.unified_cgroup_hierarchy=1` to the kernel command line in GRUB and reboot.
+- For this course, upgrading to RHEL 10 or current Fedora is the easier path. Podman 6 will not start on a v1 host.
 
 **Verify at the kernel level:**
 
@@ -425,7 +470,7 @@ stat -fc %T /sys/fs/cgroup  # should print: cgroup2fs
 ```
 
 
-[^ Go to TOC](#m00-table-of-contents)
+[^ Back to TOC](#m00-table-of-contents)
 
 ## Rootless Prereqs {#m00-rootless-prereqs}
 
@@ -444,7 +489,7 @@ Expected output (example):
 /etc/subgid:myuser:100000:65536
 ```
 
-If those are missing, create them (coordinate the range with your admin policy):
+If those are missing, create them (one-time admin prerequisite, uses `sudo`; coordinate the range with your admin policy):
 
 ```bash
 sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 "$USER"  # grant subuid/subgid range
@@ -472,7 +517,7 @@ A typical rootless map looks like this (your UID and subuid start will differ):
 Line 1: container UID 0 is your own UID. Line 2: container UID 1 and up come from `/etc/subuid`. Compare this to the diagram in the next section.
 
 
-[^ Go to TOC](#m00-table-of-contents)
+[^ Back to TOC](#m00-table-of-contents)
 
 ## Understanding the User Namespace Setup {#m00-understanding-the-user-namespace-setup}
 
@@ -505,7 +550,7 @@ The container's `root (uid 0)` is mapped to **your** UID, not to the first subui
 This is why `/etc/subuid` and `/etc/subgid` are security-critical configuration, not just administrative overhead.
 
 
-[^ Go to TOC](#m00-table-of-contents)
+[^ Back to TOC](#m00-table-of-contents)
 
 ## SELinux Quick Check (Fedora/RHEL) {#m00-selinux-quick-check-fedorarhel}
 
@@ -531,7 +576,7 @@ getenforce  # print SELinux mode: Enforcing, Permissive, or Disabled
 - If you must use a bind mount, always add `:Z` (private) or `:z` (shared).
 - Never disable SELinux to fix a container issue.
 
-If you see `permission denied` errors that seem wrong, check for SELinux denials:
+If you see `permission denied` errors that seem wrong, check for SELinux denials (reading the audit log is a one-time admin step and needs `sudo`):
 
 ```bash
 sudo ausearch -m avc -ts recent 2>/dev/null || sudo journalctl -b -t audit -g denied  # audit log is not readable rootless
@@ -540,7 +585,7 @@ sudo ausearch -m avc -ts recent 2>/dev/null || sudo journalctl -b -t audit -g de
 An empty result means no recent AVC denials (or the audit daemon is not recording them). A rootless user cannot read the audit log, so `ausearch` without `sudo` fails even when denials exist.
 
 
-[^ Go to TOC](#m00-table-of-contents)
+[^ Back to TOC](#m00-table-of-contents)
 
 ## First Container {#m00-first-container}
 
@@ -572,7 +617,7 @@ podman info --format '{{.Host.OCIRuntime.Name}}'  # should print: crun
 ```
 
 
-[^ Go to TOC](#m00-table-of-contents)
+[^ Back to TOC](#m00-table-of-contents)
 
 ## Where Things Live (Rootless) {#m00-where-things-live-rootless}
 
@@ -584,7 +629,8 @@ Understanding the directory layout helps you debug storage problems and know wha
 | Container runtime files | `/run/user/<uid>/containers/` |
 | Quadlet unit files | `~/.config/containers/systemd/` |
 | Podman secrets store | `~/.local/share/containers/storage/secrets/` |
-| Podman config | `~/.config/containers/` |
+| Podman config (your overrides) | `~/.config/containers/` (prefer drop-ins in `containers.conf.d/`) |
+| Podman default config (vendor) | `/usr/share/containers/` (Podman 6, RHEL 10.3) |
 | Registry auth (default) | `${XDG_RUNTIME_DIR}/containers/auth.json` |
 
 The default auth file lives under `/run` and **does not survive reboot**. For a login that should persist, pass an explicit file:
@@ -608,7 +654,7 @@ podman system df  # show disk usage: images, containers, volumes
 ```
 
 
-[^ Go to TOC](#m00-table-of-contents)
+[^ Back to TOC](#m00-table-of-contents)
 
 ## Create a Course Workspace {#m00-create-a-course-workspace}
 
@@ -628,7 +674,7 @@ COURSE_REPO=~/course_podman   # path to the course git repo
 You'll run most labs from this directory. Keep it tidy — label or prefix experiment containers so you can clean them up easily.
 
 
-[^ Go to TOC](#m00-table-of-contents)
+[^ Back to TOC](#m00-table-of-contents)
 
 ## Recommended Shell Safety {#m00-recommended-shell-safety}
 
@@ -652,11 +698,11 @@ set -euo pipefail  # exit on error, unset variable, or pipe failure
 Do not apply `set -e` interactively — it can cause confusing session exits.
 
 
-[^ Go to TOC](#m00-table-of-contents)
+[^ Back to TOC](#m00-table-of-contents)
 
 ## Linger — Boot Safety for User Services {#m00-linger--boot-safety-for-user-services}
 
-Systemd user sessions normally only run while a user is logged in. For a server that should run containers at boot (before login), enable **lingering**:
+Systemd user sessions normally only run while a user is logged in. For a server that should run containers at boot (before login), enable **lingering** (one-time admin prerequisite, needs `sudo`):
 
 ```bash
 sudo loginctl enable-linger "$USER"  # allow user services to start at boot, without login
@@ -674,21 +720,26 @@ With linger: your Quadlet services start at boot, before any login.
 This is a one-time setup per user on each machine.
 
 
-[^ Go to TOC](#m00-table-of-contents)
+[^ Back to TOC](#m00-table-of-contents)
 
 ## Version Matrix and Compatibility Notes {#m00-version-matrix-and-compatibility-notes}
 
-Different RHEL/Fedora versions shipped these features at different Podman releases. This table is **history**. This course assumes Podman 5, where all of them are present and rootless networking defaults to pasta:
+Different RHEL/Fedora versions shipped these features at different Podman releases. This table is **history**. This course assumes Podman 6.1, where all of them are present, pasta is the only rootless network helper, and netavark is the only network backend:
 
 | Feature | Minimum Podman version |
 |---|---|
 | Quadlet (`.container` units) | 4.4 |
 | `podman secret` | 3.1 |
-| `podman play kube` | 3.0 |
+| `podman play kube` (renamed `podman kube play` in 4.3; the old name still works) | 3.0 |
 | `podman auto-update` | 3.2 |
 | `podman pod` | 1.0 |
 | Build secrets (`--secret`) | 3.0 (via Buildah) |
 | Health checks in Quadlet | 4.5 |
+| pasta as the default rootless network helper | 5.0 |
+| `podman quadlet install/list/print/rm` | 5.6 |
+| Quadlet `.artifact` units | 5.7 |
+| cgroups v2, SQLite, netavark and pasta required (v1, BoltDB, CNI, slirp4netns removed); bridge networks isolated by default; config read from `/usr/share/containers` plus drop-ins | 6.0 |
+| `podman volume rename`, `podman network rm --ignore`, Quadlet `ImageVolume=` | 6.1 |
 
 Check your version:
 
@@ -699,13 +750,14 @@ podman --version  # print Podman version
 If a lab step fails unexpectedly, check whether your version supports the feature before debugging further.
 
 
-[^ Go to TOC](#m00-table-of-contents)
+[^ Back to TOC](#m00-table-of-contents)
 
 ## Checkpoint {#m00-checkpoint}
 
 - `podman info` runs without errors.
 - `podman run --rm docker.io/library/alpine:latest uname -a` works rootless.
 - `podman info --format '{{.Host.CgroupsVersion}}'` prints `v2`.
+- The pre-flight check prints `sqlite netavark pasta v2`.
 - `/etc/subuid` and `/etc/subgid` have entries for your user.
 - `podman unshare cat /proc/self/uid_map` shows container UID 0 mapped to your UID.
 - `getenforce` prints `Enforcing` or `Permissive` (not Disabled).
@@ -713,7 +765,7 @@ If a lab step fails unexpectedly, check whether your version supports the featur
 - `loginctl show-user "$USER"` shows `Linger=yes` if this machine should start Quadlet services at boot.
 
 
-[^ Go to TOC](#m00-table-of-contents)
+[^ Back to TOC](#m00-table-of-contents)
 
 ## Quick Quiz {#m00-quick-quiz}
 
@@ -723,16 +775,18 @@ If a lab step fails unexpectedly, check whether your version supports the featur
 
 3) What two things must be true for Quadlet services to start at boot without a login?
 
-4) Why is cgroups v2 required for Quadlet? What breaks with cgroups v1?
+4) Why does Podman 6 refuse to run on a cgroups v1 host? What did cgroups v1 already break on Podman 5 (resource limits, rootless delegation)?
 
 5) Your colleague says "I disabled SELinux so my containers work". What security risk did they introduce?
 
 
-[^ Go to TOC](#m00-table-of-contents)
+[^ Back to TOC](#m00-table-of-contents)
 
 ## Further Reading {#m00-further-reading}
 
 - Podman install docs: https://podman.io/docs/installation
+- Podman release notes (6.0 and 6.1 breaking changes): https://github.com/containers/podman/blob/main/RELEASE_NOTES.md
+- What changed in Podman 6 for this course: [Appendix 95](95-podman-6-changes.md)
 - Rootless Podman tutorial: https://github.com/containers/podman/blob/main/docs/tutorials/rootless_tutorial.md
 - cgroups v2 (kernel docs): https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html
 - `loginctl` (linger for user services): https://www.freedesktop.org/software/systemd/man/latest/loginctl.html
@@ -740,9 +794,11 @@ If a lab step fails unexpectedly, check whether your version supports the featur
 - `subuid(5)` man page: https://man7.org/linux/man-pages/man5/subuid.5.html
 
 
-[^ Go to TOC](#m00-table-of-contents)
+[^ Back to TOC](#m00-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -757,6 +813,9 @@ If a lab step fails unexpectedly, check whether your version supports the featur
 - [Learning Goals](#m01-learning-goals)
 - [What Is a Container, Really?](#m01-what-is-a-container-really)
 - [The Three Things To Get Right](#m01-the-three-things-to-get-right)
+  - [1. Image — the immutable template](#m01-1-image--the-immutable-template)
+  - [2. Container — the running (or stopped) instance](#m01-2-container--the-running-or-stopped-instance)
+  - [3. Runtime boundaries](#m01-3-runtime-boundaries)
 - [How `podman run` Works — Step by Step](#m01-how-podman-run-works--step-by-step)
 - [Containers Are Not VMs](#m01-containers-are-not-vms)
 - [Linux Namespaces — The Isolation Mechanism](#m01-linux-namespaces--the-isolation-mechanism)
@@ -783,7 +842,7 @@ By the end of this module you will be able to:
 - Choose rootless Podman by default and explain the tradeoff.
 - Use correct OCI terminology in conversation.
 
-[^ Go to TOC](#m01-table-of-contents)
+[^ Back to TOC](#m01-table-of-contents)
 
 ---
 
@@ -802,7 +861,7 @@ An image is the read-only recipe: a stack of filesystem layers plus metadata (en
 
 > **Analogy:** An image is a class definition. A container is an object instance. You can spin up a hundred containers from the same image, each with its own writable state, without modifying the image.
 
-[^ Go to TOC](#m01-table-of-contents)
+[^ Back to TOC](#m01-table-of-contents)
 
 ---
 
@@ -838,7 +897,7 @@ The container runtime (in Podman's case: `crun` by default) sets up:
 
 > **Critical mental model:** The kernel is always shared. A kernel exploit inside a container is a host exploit. Container security is about *reducing blast radius*, not achieving VM-grade isolation.
 
-[^ Go to TOC](#m01-table-of-contents)
+[^ Back to TOC](#m01-table-of-contents)
 
 ---
 
@@ -874,7 +933,7 @@ sequenceDiagram
 
 If `dockerd` crashes, all Docker containers lose their stdio management. If `podman` exits (which it does immediately after launch), your containers are completely unaffected.
 
-[^ Go to TOC](#m01-table-of-contents)
+[^ Back to TOC](#m01-table-of-contents)
 
 ---
 
@@ -920,7 +979,7 @@ graph TD
 - Containers start in milliseconds because there is no kernel to boot.
 - Containers are small because they do not need to ship a kernel.
 
-[^ Go to TOC](#m01-table-of-contents)
+[^ Back to TOC](#m01-table-of-contents)
 
 ---
 
@@ -959,7 +1018,7 @@ Container UID 0 is your UID. Container UID 1 is the first subordinate UID from `
 
 > **Why this matters:** Without user namespaces, a container running as root would be running as root on the host too. User namespaces are why rootless Podman is meaningfully more secure than rootful Docker for most workloads.
 
-[^ Go to TOC](#m01-table-of-contents)
+[^ Back to TOC](#m01-table-of-contents)
 
 ---
 
@@ -990,11 +1049,11 @@ flowchart TD
     E --> G
 ```
 
-`--memory 256m` writes `memory.max`. `--cpus 0.5` writes `cpu.max`. Neither flag sets `pids.max`. The default process limit comes from `containers.conf` (`pids_limit`, often 1024) unless you pass `--pids-limit`.
+`--memory 256m` writes `memory.max`. `--cpus 0.5` writes `cpu.max`. Neither flag sets `pids.max`. The default process limit comes from `containers.conf` (`pids_limit`, 2048 by default) unless you pass `--pids-limit`. Check it with `podman run --rm docker.io/library/alpine:latest cat /sys/fs/cgroup/pids.max`.
 
 > **Practical note:** cgroups v2 requires a systemd user session when running rootless. This is why the course targets RHEL 10 / Fedora with `loginctl enable-linger` — it keeps your user session and cgroup hierarchy alive even when you are logged out.
 
-[^ Go to TOC](#m01-table-of-contents)
+[^ Back to TOC](#m01-table-of-contents)
 
 ---
 
@@ -1012,7 +1071,7 @@ This is why the course uses `Containerfile` rather than `Dockerfile` — both pr
 
 > **Practical implication:** Any image you build with Podman will run on Kubernetes, containerd, or any other OCI-compliant runtime. The ecosystem is genuinely interoperable at the image and distribution layers.
 
-[^ Go to TOC](#m01-table-of-contents)
+[^ Back to TOC](#m01-table-of-contents)
 
 ---
 
@@ -1024,12 +1083,12 @@ graph TD
         RP["podman run (as root)"]
         RP --> RN["Binds ports < 1024 directly"]
         RP --> RM["Mounts host paths without UID remapping"]
-        RP --> RC["Full host cgroup v1/v2 access"]
+        RP --> RC["Full host cgroup v2 access"]
         RP --> RR["Container UID 0 = Host UID 0 (risk)"]
     end
     subgraph "Rootless Podman (your user)"
         LP["podman run (as user)"]
-        LP --> LN["Ports via slirp4netns or pasta"]
+        LP --> LN["Network and ports via pasta<br/>(rootlessport on bridge networks)"]
         LP --> LM["UID remapping via /etc/subuid"]
         LP --> LC["User-scoped cgroup hierarchy"]
         LP --> LR["Container UID 0 = Host unprivileged UID (safer)"]
@@ -1046,7 +1105,7 @@ graph TD
 
 > **Warning:** Running containers rootful on a multi-user system means a container escape is a root escape. Always question whether you truly need it.
 
-[^ Go to TOC](#m01-table-of-contents)
+[^ Back to TOC](#m01-table-of-contents)
 
 ---
 
@@ -1066,10 +1125,10 @@ graph TD
 | **conmon** | Container monitor process — manages stdio and exit detection per container. |
 | **rootless** | Running Podman (and containers) as an unprivileged user, using user namespaces. |
 | **rootful** | Running Podman as root. Required for some advanced networking and capabilities. |
-| **pasta** | Default rootless network helper on Podman 5 / RHEL 10. Connects the rootless network namespace to the host. |
-| **slirp4netns** | Previous default rootless network helper. Still used when `default_rootless_network_cmd` is set to it. |
+| **pasta** | The rootless network helper. Default since Podman 5, and the only one in Podman 6. It gives a container its own network namespace connected to the host's network. |
+| **slirp4netns** | The rootless network helper before pasta. Removed in Podman 6.0; Podman 5.x still accepts it if `default_rootless_network_cmd` selects it. |
 
-[^ Go to TOC](#m01-table-of-contents)
+[^ Back to TOC](#m01-table-of-contents)
 
 ---
 
@@ -1104,10 +1163,20 @@ ip addr show  # show network interfaces on the host
 You will see your real `eth0` or `enpXs0`. Inside a container:
 
 ```bash
-podman run --rm registry.fedoraproject.org/fedora:latest ip addr show  # alpine has no ip; fedora does
+podman run --rm docker.io/library/alpine:latest ip addr show  # BusyBox ip
 ```
 
-The container sees only `lo` (loopback) and `eth0` inside its own network namespace. The `eth0` inside is a virtual ethernet device — not the host's real interface.
+The container has its own network namespace with `lo` and one more interface. With rootless pasta (the default), that interface has the **same name and address as your host's main interface**, for example `enp1s0` with `192.168.1.20/24`. It is not the host's interface: it is a tap device that pasta created inside the container's namespace and copied the host's address onto. Packets from it go through pasta, a user process, to the real host network.
+
+Compare with a container on Podman's `podman` bridge network:
+
+```bash
+podman run --rm --network podman docker.io/library/alpine:latest ip addr show eth0  # veth on the podman bridge
+```
+
+Now the container has `eth0` with a private address such as `10.88.0.2/16`. Module 6 explains both pictures.
+
+> **Changed in Podman 6:** slirp4netns is gone, so pasta is the only rootless default. See [Appendix 95](95-podman-6-changes.md).
 
 **Step 3 — Check hostname isolation (UTS namespace)**
 
@@ -1116,7 +1185,7 @@ hostname  # show current hostname on the host
 podman run --rm docker.io/library/alpine:latest hostname  # run a container and show its hostname
 ```
 
-The container gets an auto-generated hostname (the container ID prefix) by default.
+The container's hostname is the first 12 characters of its container ID (for example `d9290a3f9e41`), not its name, unless you pass `--hostname`.
 
 **Step 4 — Observe the UID mapping (user namespace)**
 
@@ -1140,7 +1209,7 @@ You will see it running as your own UID on the host — not as root. This is the
 
 Each `podman run` call set up a fresh set of namespaces. The container got its own PID tree, its own network stack, its own hostname, and a user namespace that remapped root to your unprivileged UID. All of these are kernel features — no special container software was needed beyond the runtime that called `clone()` with the right flags.
 
-[^ Go to TOC](#m01-table-of-contents)
+[^ Back to TOC](#m01-table-of-contents)
 
 ---
 
@@ -1195,7 +1264,7 @@ The inode numbers for `net`, `pid`, `mnt`, and `user` will be different — conf
 podman stop ns-demo && podman rm ns-demo  # stop and remove the container
 ```
 
-[^ Go to TOC](#m01-table-of-contents)
+[^ Back to TOC](#m01-table-of-contents)
 
 ---
 
@@ -1211,7 +1280,7 @@ Before moving on, confirm you can answer these without referring to notes:
 - [ ] I know what OCI stands for and why the standard matters for portability.
 - [ ] I have run the host vs container comparison lab and seen namespace isolation with my own eyes.
 
-[^ Go to TOC](#m01-table-of-contents)
+[^ Back to TOC](#m01-table-of-contents)
 
 ---
 
@@ -1227,7 +1296,7 @@ Before moving on, confirm you can answer these without referring to notes:
 
 5. A container is using 512 MB of RAM but you set `--memory 256m`. What does the kernel do?
 
-[^ Go to TOC](#m01-table-of-contents)
+[^ Back to TOC](#m01-table-of-contents)
 
 ---
 
@@ -1244,9 +1313,11 @@ Before moving on, confirm you can answer these without referring to notes:
 - pasta (network tool): https://passt.top
 - Podman overview docs: https://podman.io/docs
 
-[^ Go to TOC](#m01-table-of-contents)
+[^ Back to TOC](#m01-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -1273,7 +1344,7 @@ Before moving on, confirm you can answer these without referring to notes:
 - [Further Reading](#m02-further-reading)
 
 
-[^ Go to TOC](#m02-table-of-contents)
+[^ Back to TOC](#m02-table-of-contents)
 
 ## Learning Goals {#m02-learning-goals}
 
@@ -1285,7 +1356,7 @@ Before moving on, confirm you can answer these without referring to notes:
 - Format `podman ps` and `podman inspect` output for scripts.
 
 
-[^ Go to TOC](#m02-table-of-contents)
+[^ Back to TOC](#m02-table-of-contents)
 
 ## The Container Lifecycle {#m02-the-container-lifecycle}
 
@@ -1314,7 +1385,7 @@ Key states:
 This is why `podman ps` without `-a` shows nothing after a container exits — the state still exists, just stopped. Use `podman ps -a` to see all containers.
 
 
-[^ Go to TOC](#m02-table-of-contents)
+[^ Back to TOC](#m02-table-of-contents)
 
 ## Core Commands {#m02-core-commands}
 
@@ -1353,14 +1424,14 @@ podman exec -it sleep1 sh  # interactive shell inside running container
 
 Tip: if the image doesn't have `sh`, try `bash`. For minimal images (Alpine uses `ash`), `sh` works. For distroless images, you may need an ephemeral debug container.
 
-**Stop, start, and remove:**
+**Stop and start:**
 
 ```bash
 podman stop sleep1    # graceful stop (SIGTERM, then SIGKILL after timeout)
 podman start sleep1   # restart a stopped container (reuses same writable layer)
-podman rm sleep1      # remove a stopped container
-podman rm -f sleep1   # force-remove (stops if running, then removes)
 ```
+
+`podman stop` takes about 10 seconds here and prints a warning that SIGTERM failed. `sleep` runs as PID 1 in the container and has no SIGTERM handler, so the kernel ignores the signal and Podman falls back to SIGKILL after the default 10-second timeout.
 
 **Wait for a container to exit:**
 
@@ -1368,14 +1439,24 @@ podman rm -f sleep1   # force-remove (stops if running, then removes)
 podman wait sleep1   # blocks until container exits, prints exit code
 ```
 
+`podman wait` blocks while `sleep1` runs. Open a second terminal and run `podman stop sleep1`. The first terminal then prints `137` (128 + 9, killed by SIGKILL).
+
 **Inspect exit code:**
 
 ```bash
-podman inspect sleep1 --format '{{.State.ExitCode}}'  # get last exit code
+podman inspect sleep1 --format '{{.State.ExitCode}}'  # get last exit code: 137
 ```
 
+The next section needs `sleep1` running again:
 
-[^ Go to TOC](#m02-table-of-contents)
+```bash
+podman start sleep1   # running again for the inspect and debug steps
+```
+
+Removing comes at the end of the next section: `podman rm sleep1` removes a stopped container, and `podman rm -f sleep1` stops and removes a running one.
+
+
+[^ Back to TOC](#m02-table-of-contents)
 
 ## Useful Flags (Learn These Early) {#m02-useful-flags-learn-these-early}
 
@@ -1399,7 +1480,7 @@ podman inspect sleep1 --format '{{.State.ExitCode}}'  # get last exit code
 Mnemonic: **"D-NAME-IT: Detach, Name, Interactive, Env, Volume, Publish, Network, User, Secret"**
 
 
-[^ Go to TOC](#m02-table-of-contents)
+[^ Back to TOC](#m02-table-of-contents)
 
 ## Inspecting and Debugging {#m02-inspecting-and-debugging}
 
@@ -1424,7 +1505,7 @@ podman inspect sleep1 --format '{{.NetworkSettings.IPAddress}}'  # empty on the 
 podman inspect sleep1 --format '{{json .HostConfig}}'      # host config as JSON
 ```
 
-On the default rootless network, `.NetworkSettings.IPAddress` is empty. An address appears under `.NetworkSettings.Networks` only after the container joins a user-defined bridge. Module 6 covers that. Do not treat the empty field as "the container has no IP."
+On the default rootless network (pasta), `.NetworkSettings.IPAddress` is empty and `.NetworkSettings.Networks` is `null`. An address appears under `.NetworkSettings.Networks` only after the container joins a bridge network such as `podman` or a user-defined one. Module 6 covers that. Do not treat the empty field as "the container has no IP."
 
 **Check what ports are published:**
 
@@ -1453,8 +1534,14 @@ podman run --rm --network container:sleep1 docker.io/library/busybox:latest nets
 podman run --rm --pid container:sleep1 docker.io/library/busybox:latest ps  # share PID namespace
 ```
 
+**Cleanup:**
 
-[^ Go to TOC](#m02-table-of-contents)
+```bash
+podman rm -f sleep1   # force-remove (stops if running, then removes)
+```
+
+
+[^ Back to TOC](#m02-table-of-contents)
 
 ## Lab: The Writable Layer Is Not Persistence {#m02-lab-the-writable-layer-is-not-persistence}
 
@@ -1506,7 +1593,7 @@ podman rm scratch  # clean up
 **The lesson**: `podman stop` preserves state; `podman rm` destroys it. To persist data across container replacements, use **named volumes** (Module 5).
 
 
-[^ Go to TOC](#m02-table-of-contents)
+[^ Back to TOC](#m02-table-of-contents)
 
 ## Lab: Name Your Containers {#m02-lab-name-your-containers}
 
@@ -1523,9 +1610,11 @@ podman ps  # both should be listed
 **Step 2: Reference by name in exec:**
 
 ```bash
-podman exec worker-a hostname  # prints worker-a (container hostname defaults to container name)
-podman exec worker-b hostname  # prints worker-b
+podman exec worker-a hostname  # prints a 12-character container ID, e.g. 7d761047daab
+podman exec worker-b hostname  # prints worker-b's container ID
 ```
+
+`exec` finds the container by name, but the hostname inside is the short container ID, not the name. Pass `--hostname worker-a` on `podman run` if the container should see its name. DNS names on a user-defined network use the container name either way (Module 6).
 
 **Step 3: Try to reuse a name and observe the error:**
 
@@ -1544,7 +1633,7 @@ podman rm -f worker-a worker-b  # stop and remove both
 ```
 
 
-[^ Go to TOC](#m02-table-of-contents)
+[^ Back to TOC](#m02-table-of-contents)
 
 ## Lab: Exit Codes and Restart Behavior {#m02-lab-exit-codes-and-restart-behavior}
 
@@ -1595,7 +1684,7 @@ echo "Exit code: $?"  # expected: 137
 Writing a file under `/tmp` uses the writable layer, not anonymous memory, so it often does not trip `memory.max`. Doubling a shell string does.
 
 
-[^ Go to TOC](#m02-table-of-contents)
+[^ Back to TOC](#m02-table-of-contents)
 
 ## Formatting Output {#m02-formatting-output}
 
@@ -1626,7 +1715,7 @@ podman images --digests --format '{{.Repository}}\t{{.Digest}}'         # show d
 ```
 
 
-[^ Go to TOC](#m02-table-of-contents)
+[^ Back to TOC](#m02-table-of-contents)
 
 ## Cleaning Up Without Nuking Your System {#m02-cleaning-up-without-nuking-your-system}
 
@@ -1665,6 +1754,10 @@ podman image prune -a -f      # removes ALL images not referenced by a container
 podman system prune -f        # remove stopped containers, unused networks, dangling images
 ```
 
+`--volumes` adds unused volumes to a system prune. Volumes are where data lives, so add it only on purpose.
+
+> **Changed in Podman 6:** `podman volume prune` removes only **anonymous** volumes. Add `--all` to also remove unused named volumes, which is what `volume prune` did on Podman 5.x. See [Appendix 95](95-podman-6-changes.md).
+
 **Check disk usage before pruning:**
 
 ```bash
@@ -1674,7 +1767,7 @@ podman system df              # show disk usage breakdown: images, containers, v
 Rule of thumb: `container prune` is safe to run daily. `image prune -a` should be deliberate.
 
 
-[^ Go to TOC](#m02-table-of-contents)
+[^ Back to TOC](#m02-table-of-contents)
 
 ## Checkpoint {#m02-checkpoint}
 
@@ -1685,7 +1778,7 @@ Rule of thumb: `container prune` is safe to run daily. `image prune -a` should b
 - You can format `podman ps` output for scripts.
 
 
-[^ Go to TOC](#m02-table-of-contents)
+[^ Back to TOC](#m02-table-of-contents)
 
 ## Quick Quiz {#m02-quick-quiz}
 
@@ -1702,7 +1795,7 @@ Rule of thumb: `container prune` is safe to run daily. `image prune -a` should b
 6) A container is on a user-defined network. How do you print its IP without `podman exec`? Why is `.NetworkSettings.IPAddress` the wrong field on the default rootless network?
 
 
-[^ Go to TOC](#m02-table-of-contents)
+[^ Back to TOC](#m02-table-of-contents)
 
 ## Further Reading {#m02-further-reading}
 
@@ -1714,9 +1807,11 @@ Rule of thumb: `container prune` is safe to run daily. `image prune -a` should b
 - Go template formatting: https://pkg.go.dev/text/template
 
 
-[^ Go to TOC](#m02-table-of-contents)
+[^ Back to TOC](#m02-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -1746,7 +1841,7 @@ Rule of thumb: `container prune` is safe to run daily. `image prune -a` should b
 - [Further Reading](#m03-further-reading)
 
 
-[^ Go to TOC](#m03-table-of-contents)
+[^ Back to TOC](#m03-table-of-contents)
 
 ## Learning Goals {#m03-learning-goals}
 
@@ -1758,7 +1853,7 @@ Rule of thumb: `container prune` is safe to run daily. `image prune -a` should b
 - Authenticate to a registry without leaking credentials to shell history.
 
 
-[^ Go to TOC](#m03-table-of-contents)
+[^ Back to TOC](#m03-table-of-contents)
 
 ## What Is an Image {#m03-what-is-an-image}
 
@@ -1785,7 +1880,7 @@ Key properties:
 - **The image digest** is a SHA256 of the image manifest (which includes all layer digests). It is globally unique and immutable.
 
 
-[^ Go to TOC](#m03-table-of-contents)
+[^ Back to TOC](#m03-table-of-contents)
 
 ## Tags vs Digests {#m03-tags-vs-digests}
 
@@ -1817,7 +1912,7 @@ flowchart LR
 **For production**: pin by digest. Record it. Upgrade by explicitly choosing a new digest.
 
 
-[^ Go to TOC](#m03-table-of-contents)
+[^ Back to TOC](#m03-table-of-contents)
 
 ## Fully Qualified Image Names {#m03-fully-qualified-image-names}
 
@@ -1836,34 +1931,63 @@ nginx:stable        # short name — Podman must guess the registry
 alpine              # even shorter — registry AND tag are guessed
 ```
 
-**Why it matters**: short-name resolution depends on `/etc/containers/registries.conf` and the alias files under `registries.conf.d/`. Search registries look up the **same** short name; they do not rename `alpine` to a UBI repository. On Fedora and RHEL, `short-name-mode` is often `enforcing`, and `alpine` is already aliased to `docker.io/library/alpine`, so that name never walks the search list. A name that is **not** in the alias file is what triggers the prompt.
+**Why it matters**: short-name resolution depends on `registries.conf` and the alias files under `registries.conf.d/` (the next section shows where they live). Search registries look up the **same** short name; they do not rename `alpine` to a UBI repository. On Fedora and RHEL, `short-name-mode` is often `enforcing`, and `alpine` is already aliased to `docker.io/library/alpine`, so that name never walks the search list. A name that is **not** in the alias file is what triggers the prompt.
 
 Short names in labs are fine for exploration. Short names in scripts, Containerfiles, and Quadlet units should be replaced with fully qualified names.
 
 
-[^ Go to TOC](#m03-table-of-contents)
+[^ Back to TOC](#m03-table-of-contents)
 
 ## Short-Name Resolution and registries.conf {#m03-short-name-resolution-and-registriesconf}
 
-Podman's short-name resolution is configured in `/etc/containers/registries.conf` (system-wide) and `~/.config/containers/registries.conf` (per-user).
+Podman reads **one** main `registries.conf`, the first that exists of:
 
-**View system config:**
+1. `~/.config/containers/registries.conf` (per user)
+2. `/etc/containers/registries.conf` (admin override)
+3. `/usr/share/containers/registries.conf` (vendor default)
+
+The files are not merged. A user file **replaces** the system file completely, including its search list and its `short-name-mode`. Drop-in files in `registries.conf.d/` are then read on top of the main file, sorted by file name, from `~/.config/containers/registries.conf.d/`, `/etc/containers/registries.conf.d/` and `/usr/share/containers/registries.conf.d/` (plus `registries.rootless.conf.d/` variants). To change one setting, add a drop-in instead of copying the whole file.
+
+> **Changed in Podman 6:** The vendor defaults moved to `/usr/share/containers/`. On RHEL 10.3 `/etc/containers/registries.conf` does not exist until an admin creates one. The old v1 syntax (`[registries.search]`) is rejected. See [Appendix 95](95-podman-6-changes.md).
+>
+> **Podman 5.x:** The default file is `/etc/containers/registries.conf`. A user file in `~/.config/containers/` still replaces it.
+
+**View the config in use:**
 
 ```bash
-cat /etc/containers/registries.conf  # show registry search order and aliases
+for f in ~/.config/containers/registries.conf /etc/containers/registries.conf /usr/share/containers/registries.conf; do
+  [ -e "$f" ] && { echo "in use: $f"; break; }  # checked in precedence order; the first that exists wins
+done
+ls /usr/share/containers/registries.conf.d/ /etc/containers/registries.conf.d/  # drop-ins and alias files
+podman info --format '{{json .Registries}}'  # the search list Podman actually uses
 ```
 
 **Common settings:**
 
 ```toml
-# /etc/containers/registries.conf — search list (Fedora/RHEL put Fedora and Red Hat before docker.io)
-unqualified-search-registries = ["registry.fedoraproject.org", "registry.access.redhat.com", "docker.io"]
+# /usr/share/containers/registries.conf on RHEL 10.3: the search list
+unqualified-search-registries = ["registry.access.redhat.com", "registry.redhat.io", "docker.io"]
+short-name-mode = "enforcing"
 
-# /etc/containers/registries.conf.d/000-shortnames.conf — aliases win before the search list
+# /usr/share/containers/registries.conf.d/000-shortnames.conf: aliases win before the search list
 [aliases]
 "alpine" = "docker.io/library/alpine"
 "fedora" = "registry.fedoraproject.org/fedora"
 ```
+
+Fedora puts `registry.fedoraproject.org` first in its search list.
+
+**Change one setting with a drop-in** (per user, does not hide the system file):
+
+```bash
+mkdir -p ~/.config/containers/registries.conf.d
+cat > ~/.config/containers/registries.conf.d/50-course.conf <<'TOML'
+[aliases]
+"course-alpine" = "docker.io/library/alpine"
+TOML
+```
+
+Remove it again with `rm ~/.config/containers/registries.conf.d/50-course.conf` when you are done.
 
 `[[registry.aliases]]` is not valid `registries.conf` syntax. The table is `[aliases]`. `[[registry]]` and `[[registry.mirror]]` are the array tables that do exist.
 
@@ -1872,7 +1996,7 @@ On RHEL and Fedora, `short-name-mode = "enforcing"` prompts when a short name ha
 In automation (scripts, CIs, Containerfiles), always use fully qualified names to avoid this prompt.
 
 
-[^ Go to TOC](#m03-table-of-contents)
+[^ Back to TOC](#m03-table-of-contents)
 
 ## Lab: Pull by Tag, Record Digest {#m03-lab-pull-by-tag-record-digest}
 
@@ -1913,7 +2037,7 @@ podman system df  # images section — pinned and tag-based share the same layer
 ```
 
 
-[^ Go to TOC](#m03-table-of-contents)
+[^ Back to TOC](#m03-table-of-contents)
 
 ## Registry Authentication {#m03-registry-authentication}
 
@@ -1941,7 +2065,7 @@ podman login --username myuser --password-stdin docker.io < /run/secrets/registr
 For CI environments, use environment variables supported by your registry or pass a pre-created `auth.json` via `--authfile`.
 
 
-[^ Go to TOC](#m03-table-of-contents)
+[^ Back to TOC](#m03-table-of-contents)
 
 ## Image Metadata: ENTRYPOINT vs CMD {#m03-image-metadata-entrypoint-vs-cmd}
 
@@ -1986,7 +2110,7 @@ podman image inspect docker.io/library/nginx:stable --format '{{.Config.ExposedP
 Note: `ExposedPorts` is documentation — it does not automatically publish ports. You must use `-p host:container` to publish.
 
 
-[^ Go to TOC](#m03-table-of-contents)
+[^ Back to TOC](#m03-table-of-contents)
 
 ## Inspecting Image Layers {#m03-inspecting-image-layers}
 
@@ -2015,7 +2139,7 @@ podman diff mycontainer  # show what changed in the writable layer vs the image
 This is useful after running a container to see what it wrote.
 
 
-[^ Go to TOC](#m03-table-of-contents)
+[^ Back to TOC](#m03-table-of-contents)
 
 ## Lab: Local Tagging {#m03-lab-local-tagging}
 
@@ -2048,7 +2172,7 @@ podman images | grep nginx         # original docker.io tag still exists
 ```
 
 
-[^ Go to TOC](#m03-table-of-contents)
+[^ Back to TOC](#m03-table-of-contents)
 
 ## Lab (Optional): Push to a Local Registry {#m03-lab-optional-push-to-a-local-registry}
 
@@ -2057,7 +2181,7 @@ This teaches the full pull -> build -> tag -> push flow without needing a real e
 **Step 1: Start a local registry:**
 
 ```bash
-podman run -d --name registry -p 10128:5000 docker.io/library/registry:2  # start local registry
+podman run -d --name registry -p 127.0.0.1:10128:5000 docker.io/library/registry:2  # local registry, loopback only
 ```
 
 **Step 2: Tag and push to the local registry:**
@@ -2080,13 +2204,15 @@ podman pull --tls-verify=false localhost:10128/alpine:course # pull from local r
 **Step 4: Cleanup:**
 
 ```bash
-podman rm -f registry  # stop and remove the local registry container
+podman rm -f registry                         # stop and remove the local registry container
+podman rmi localhost:10128/alpine:course      # remove the pulled copy
+podman rmi docker.io/library/registry:2       # remove the registry image
 ```
 
 For a production-grade local registry with TLS, use certificates and a proper configuration. The Registry v2 API documentation in Further Reading explains how.
 
 
-[^ Go to TOC](#m03-table-of-contents)
+[^ Back to TOC](#m03-table-of-contents)
 
 ## Lab (Optional): Save and Load {#m03-lab-optional-save-and-load}
 
@@ -2105,8 +2231,14 @@ Note:
 - The default format is `docker-archive`. After `load`, the image ID is still there. `podman images --digests` commonly shows `<none>` for the registry digest (`RepoDigest`). Content identity survived; the registry reference did not.
 - Multiple images can be saved in one tar: `podman save -o multi.tar image1 image2`.
 
+Cleanup:
 
-[^ Go to TOC](#m03-table-of-contents)
+```bash
+rm -f nginx.tar  # the archive is no longer needed
+```
+
+
+[^ Back to TOC](#m03-table-of-contents)
 
 ## Image Storage on Disk {#m03-image-storage-on-disk}
 
@@ -2135,11 +2267,14 @@ podman image prune -a -f  # remove all images not used by any container
 
 ```bash
 podman rmi docker.io/library/nginx:stable  # remove by tag
-podman rmi sha256:<digest>                  # remove by digest
+podman rmi <image-id>                       # remove by image ID (first 12 characters are enough)
+podman rmi docker.io/library/nginx@sha256:<digest>  # remove by repository digest
 ```
 
+The image ID (from `podman images`) is the hash of the image config. The digest (from `podman images --digests`) is the hash of the registry manifest. They are different values.
 
-[^ Go to TOC](#m03-table-of-contents)
+
+[^ Back to TOC](#m03-table-of-contents)
 
 ## Checkpoint {#m03-checkpoint}
 
@@ -2150,7 +2285,7 @@ podman rmi sha256:<digest>                  # remove by digest
 - You understand why fully qualified image names matter in automation.
 
 
-[^ Go to TOC](#m03-table-of-contents)
+[^ Back to TOC](#m03-table-of-contents)
 
 ## Quick Quiz {#m03-quick-quiz}
 
@@ -2165,7 +2300,7 @@ podman rmi sha256:<digest>                  # remove by digest
 5) You run `podman history myimage` and see that a `RUN` step near the bottom has a very large size and a secret-looking value in the command. What is the security implication?
 
 
-[^ Go to TOC](#m03-table-of-contents)
+[^ Back to TOC](#m03-table-of-contents)
 
 ## Further Reading {#m03-further-reading}
 
@@ -2176,9 +2311,11 @@ podman rmi sha256:<digest>                  # remove by digest
 - Docker Registry HTTP API V2: https://distribution.github.io/distribution/spec/api/
 
 
-[^ Go to TOC](#m03-table-of-contents)
+[^ Back to TOC](#m03-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -2211,7 +2348,7 @@ podman rmi sha256:<digest>                  # remove by digest
 This module replaces the common beginner pattern of putting passwords in `.env` files and environment variables.
 
 
-[^ Go to TOC](#m04-table-of-contents)
+[^ Back to TOC](#m04-table-of-contents)
 
 ## Learning Goals {#m04-learning-goals}
 
@@ -2222,7 +2359,7 @@ This module replaces the common beginner pattern of putting passwords in `.env` 
 - Build a "no-secrets-in-logs" habit.
 
 
-[^ Go to TOC](#m04-table-of-contents)
+[^ Back to TOC](#m04-table-of-contents)
 
 ## Why Secrets Matter — The Threat Model {#m04-why-secrets-matter--the-threat-model}
 
@@ -2263,7 +2400,7 @@ The secret value never appears in:
 - Shell history (if the value was never typed as a literal argument — see the `read -rs` pattern below)
 
 
-[^ Go to TOC](#m04-table-of-contents)
+[^ Back to TOC](#m04-table-of-contents)
 
 ## Mental Model: Secret as a Mounted File {#m04-mental-model-secret-as-a-mounted-file}
 
@@ -2290,7 +2427,7 @@ graph LR
 Key insight: the secret exists as a file for the lifetime of the container process and is gone when the container exits. It is never persisted in the container's writable layer.
 
 
-[^ Go to TOC](#m04-table-of-contents)
+[^ Back to TOC](#m04-table-of-contents)
 
 ## How Podman Secrets Work Internally {#m04-how-podman-secrets-work-internally}
 
@@ -2315,7 +2452,7 @@ podman secret inspect db_password  # shows metadata, not value
 For multi-host or encrypted-at-rest requirements, see Module 90 (External Secrets Survey).
 
 
-[^ Go to TOC](#m04-table-of-contents)
+[^ Back to TOC](#m04-table-of-contents)
 
 ## Common Anti-Patterns {#m04-common-anti-patterns}
 
@@ -2344,7 +2481,7 @@ Summary of what to avoid:
 - logging connection strings that contain credentials
 
 
-[^ Go to TOC](#m04-table-of-contents)
+[^ Back to TOC](#m04-table-of-contents)
 
 ## Commands Reference {#m04-commands-reference}
 
@@ -2416,7 +2553,7 @@ Notes:
 - Do not pass `--secret name,type=env`. The default is `type=mount`. `type=env` puts the value in the container environment.
 
 
-[^ Go to TOC](#m04-table-of-contents)
+[^ Back to TOC](#m04-table-of-contents)
 
 ## Lab A: Create and Mount a Secret {#m04-lab-a-create-and-mount-a-secret}
 
@@ -2460,7 +2597,7 @@ Checkpoint:
 - `podman inspect` does not expose the value.
 
 
-[^ Go to TOC](#m04-table-of-contents)
+[^ Back to TOC](#m04-table-of-contents)
 
 ## Lab A2: Prove It Is Not an Env Var {#m04-lab-a2-prove-it-is-not-an-env-var}
 
@@ -2488,6 +2625,8 @@ podman exec secret-demo sh -lc 'ls -la /run/secrets'  # list secret files
 
 Expected: file owned by root (uid 0) inside the container, mode `0444` by default.
 
+On a subscribed RHEL host the listing also shows `etc-pki-entitlement`, `rhsm` and `redhat.repo`. Those are not Podman secrets: `/usr/share/containers/mounts.conf` mounts the host's subscription data into every container so `dnf` works inside UBI images.
+
 4) Read the file (confirm you can):
 
 ```bash
@@ -2502,7 +2641,7 @@ podman secret rm db_password  # Lab C creates this name again
 ```
 
 
-[^ Go to TOC](#m04-table-of-contents)
+[^ Back to TOC](#m04-table-of-contents)
 
 ## Lab B: Rotation Pattern (Versioned Secrets) {#m04-lab-b-rotation-pattern-versioned-secrets}
 
@@ -2590,7 +2729,7 @@ Guideline:
 - In Quadlet-managed services, this means updating `Secret=` in the unit file and restarting.
 
 
-[^ Go to TOC](#m04-table-of-contents)
+[^ Back to TOC](#m04-table-of-contents)
 
 ## Lab C: Custom Mount Target {#m04-lab-c-custom-mount-target}
 
@@ -2599,7 +2738,7 @@ Some apps expect credentials at a specific path (e.g., `/etc/app/config/db.pass`
 1) Create the secret:
 
 ```bash
-podman secret rm -f db_password  # Lab A may have left this name
+podman secret rm -i db_password  # Lab A may have left this name; -i ignores a missing secret
 umask 077
 read -rs PASSWORD  # type mydbpass
 printf '%s' "$PASSWORD" > ./db_password.txt
@@ -2633,7 +2772,7 @@ podman secret rm db_password  # remove secret
 ```
 
 
-[^ Go to TOC](#m04-table-of-contents)
+[^ Back to TOC](#m04-table-of-contents)
 
 ## Advanced: Build-Time Secrets (Optional) {#m04-advanced-build-time-secrets-optional}
 
@@ -2682,7 +2821,7 @@ podman build --help | grep secret  # check if --secret flag is available
 ```
 
 
-[^ Go to TOC](#m04-table-of-contents)
+[^ Back to TOC](#m04-table-of-contents)
 
 ## File Permissions and App Compatibility {#m04-file-permissions-and-app-compatibility}
 
@@ -2719,7 +2858,7 @@ This is a last resort. If you control the app, prefer native file reads.
 | Java / Spring | `spring.config.import=configtree:/run/secrets/` (or read the file in code). `spring.datasource.password=file:...` is not Spring syntax. |
 
 
-[^ Go to TOC](#m04-table-of-contents)
+[^ Back to TOC](#m04-table-of-contents)
 
 ## What Podman Secrets Do NOT Solve {#m04-what-podman-secrets-do-not-solve}
 
@@ -2739,7 +2878,7 @@ Be honest about the limitations to avoid false confidence:
 For the [X] rows, see Module 90 (External Secrets Survey) for HashiCorp Vault, AWS SSM, and systemd credentials patterns.
 
 
-[^ Go to TOC](#m04-table-of-contents)
+[^ Back to TOC](#m04-table-of-contents)
 
 ## Common Failure Modes {#m04-common-failure-modes}
 
@@ -2766,7 +2905,7 @@ For the [X] rows, see Module 90 (External Secrets Survey) for HashiCorp Vault, A
 - Fix: switch to `--mount=type=secret` in the `RUN` step, never `ARG` for secrets.
 
 
-[^ Go to TOC](#m04-table-of-contents)
+[^ Back to TOC](#m04-table-of-contents)
 
 ## Checkpoint {#m04-checkpoint}
 
@@ -2777,7 +2916,7 @@ For the [X] rows, see Module 90 (External Secrets Survey) for HashiCorp Vault, A
 - You understand what Podman secrets do and do not protect against.
 
 
-[^ Go to TOC](#m04-table-of-contents)
+[^ Back to TOC](#m04-table-of-contents)
 
 ## Quick Quiz {#m04-quick-quiz}
 
@@ -2792,7 +2931,7 @@ For the [X] rows, see Module 90 (External Secrets Survey) for HashiCorp Vault, A
 5) Your app runs as UID 1001 inside the container and needs to read the secret. The default mount uses UID 0 / mode 0444. Can the app read it? Why?
 
 
-[^ Go to TOC](#m04-table-of-contents)
+[^ Back to TOC](#m04-table-of-contents)
 
 ## Further Reading {#m04-further-reading}
 
@@ -2804,9 +2943,11 @@ For the [X] rows, see Module 90 (External Secrets Survey) for HashiCorp Vault, A
 - Module 90: External Secrets Survey (HashiCorp Vault, AWS SSM)
 
 
-[^ Go to TOC](#m04-table-of-contents)
+[^ Back to TOC](#m04-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -2834,7 +2975,7 @@ For the [X] rows, see Module 90 (External Secrets Survey) for HashiCorp Vault, A
 - [Further Reading](#m05-further-reading)
 
 
-[^ Go to TOC](#m05-table-of-contents)
+[^ Back to TOC](#m05-table-of-contents)
 
 ## Learning Goals {#m05-learning-goals}
 
@@ -2845,7 +2986,7 @@ For the [X] rows, see Module 90 (External Secrets Survey) for HashiCorp Vault, A
 - Back up and restore named volumes.
 
 
-[^ Go to TOC](#m05-table-of-contents)
+[^ Back to TOC](#m05-table-of-contents)
 
 ## The Three Storage Types {#m05-the-three-storage-types}
 
@@ -2876,7 +3017,7 @@ graph TD
 **The core rule**: Never store important data in the writable layer. Use a volume.
 
 
-[^ Go to TOC](#m05-table-of-contents)
+[^ Back to TOC](#m05-table-of-contents)
 
 ## Volumes {#m05-volumes}
 
@@ -2909,24 +3050,48 @@ podman run --rm -v dbdata:/data docker.io/library/alpine:latest \
   cat /data/hello                           # data is still there
 ```
 
-**Remove a volume ((!) DATA LOSS):**
-
-```bash
-podman volume rm dbdata   # delete the volume and all its data
-```
-
 **Where volumes live on disk** (rootless):
 
 ```bash
 podman volume inspect dbdata --format '{{.Mountpoint}}'  # typically ~/.local/share/containers/storage/volumes/dbdata/_data
 ```
 
+**Remove a volume ((!) DATA LOSS):**
 
-[^ Go to TOC](#m05-table-of-contents)
+```bash
+podman volume rm dbdata   # delete the volume and all its data
+```
+
+Do not run this yet: the "Inspect Mounts" and `podman unshare` sections below still use `dbdata`. The module cleanup at the end of "Volume Backup and Restore Pattern" removes it.
+
+**Rename a volume** (Podman 6.1 and later):
+
+```bash
+podman volume rename dbdata appdata   # same data, new name
+podman volume rename appdata dbdata   # rename it back for the rest of the module
+```
+
+> **Podman 5.x:** There is no `volume rename`. Create a new volume and copy the data with a helper container.
+
+**Prune unused volumes:**
+
+```bash
+podman volume prune --dry-run         # list what would go: anonymous volumes not used by a container
+podman volume prune --all --dry-run   # also unused named volumes such as dbdata
+```
+
+> **Changed in Podman 6:** `podman volume prune` removes only **anonymous** volumes (the ones a container created from `-v /path` or an image `VOLUME`). Named volumes are kept unless you add `--all`. Several `--filter` options on `podman volume ls` are combined with AND. See [Appendix 95](95-podman-6-changes.md).
+>
+> **Podman 5.x:** `podman volume prune` removes every unused volume, named or anonymous, and has no `--all` flag. Run it only after `podman volume ls` shows nothing you want to keep.
+
+
+[^ Back to TOC](#m05-table-of-contents)
 
 ## Bind Mounts {#m05-bind-mounts}
 
 A bind mount maps a **host filesystem path** into the container. The container sees and modifies real host files.
+
+> **Teaching note:** bind mounts are shown here for teaching. For services, prefer named volumes (`.volume` Quadlet units).
 
 **When to use:**
 
@@ -2970,7 +3135,7 @@ podman run --rm -v ./mnt-demo:/mnt:Z,ro \
 See Module 11 for the rule: **always ask before using bind mounts in production Quadlet units**.
 
 
-[^ Go to TOC](#m05-table-of-contents)
+[^ Back to TOC](#m05-table-of-contents)
 
 ## tmpfs Mounts {#m05-tmpfs-mounts}
 
@@ -3001,7 +3166,7 @@ podman run --rm --tmpfs /tmp:size=64m \
 ```
 
 
-[^ Go to TOC](#m05-table-of-contents)
+[^ Back to TOC](#m05-table-of-contents)
 
 ## Inspect Mounts {#m05-inspect-mounts}
 
@@ -3033,7 +3198,7 @@ podman rm -f mount1  # remove the container
 ```
 
 
-[^ Go to TOC](#m05-table-of-contents)
+[^ Back to TOC](#m05-table-of-contents)
 
 ## Rootless Permission Pitfalls {#m05-rootless-permission-pitfalls}
 
@@ -3066,7 +3231,7 @@ podman unshare cat /proc/self/uid_map  # host mapping: container UID 0 is your U
 ```
 
 
-[^ Go to TOC](#m05-table-of-contents)
+[^ Back to TOC](#m05-table-of-contents)
 
 ## podman unshare — Your Permission Debugging Tool {#m05-podman-unshare--your-permission-debugging-tool}
 
@@ -3093,16 +3258,24 @@ podman unshare chown -R 1000:1000 ./mnt-demo  # set ownership inside user namesp
 
 Warning: `chown -R` on a large directory takes time. And the numbers `1000:1000` are container UIDs, not host UIDs. Use `podman unshare` to run the command in the correct namespace.
 
+After that `chown`, the files belong to a subordinate UID on the host (for example `100999`), so a plain `rm -rf ./mnt-demo` fails with `Permission denied`. Remove the directory from inside the user namespace:
+
+```bash
+podman unshare rm -rf ./mnt-demo  # cleanup of the bind-mount demo directory
+```
+
 **Do not blindly `chmod 777`** — this grants access to everyone on the host. Fix the ownership instead.
 
 
-[^ Go to TOC](#m05-table-of-contents)
+[^ Back to TOC](#m05-table-of-contents)
 
 ## SELinux Drill (Fedora/RHEL) {#m05-selinux-drill-fedorarhel}
 
 SELinux enforces label-based access control independent of Unix permissions. A container process has label `container_t`. Podman labels content it is allowed to read as `container_file_t` (the current default). The older type `svirt_sandbox_file_t` is also allowed by policy. A private `:Z` label is `container_file_t` plus an MCS category pair such as `s0:c123,c456`.
 
 Named volumes are automatically labelled correctly. Bind mounts are not — you must tell Podman to relabel them.
+
+> **Teaching note:** the bind mounts in this drill exist to show SELinux labelling; named volumes are preferred for services.
 
 **Step 1: Try a bind mount WITHOUT labels (expected: fail on SELinux enforcing):**
 
@@ -3142,7 +3315,7 @@ rm -rf ./selinux-test  # remove test directory
 ```
 
 
-[^ Go to TOC](#m05-table-of-contents)
+[^ Back to TOC](#m05-table-of-contents)
 
 ## Lab: Persistent DB Data {#m05-lab-persistent-db-data}
 
@@ -3156,7 +3329,7 @@ podman volume create mariadb-lab  # create persistent volume
 
 **Step 2: Start MariaDB with the volume:**
 
-`mariadb:11` is a moving tag. For a lab that is fine. After Module 3, production units pin the digest.
+`mariadb:11.8` is a MariaDB long-term support (LTS) series. It is still a moving tag (it follows 11.8.x patch releases). For a lab that is fine. After Module 3, production units pin the digest.
 
 ```bash
 umask 077
@@ -3170,7 +3343,7 @@ podman run -d \
   -v mariadb-lab:/var/lib/mysql \
   --secret lab_db_pass \
   -e MARIADB_ROOT_PASSWORD_FILE="/run/secrets/lab_db_pass" \
-  docker.io/library/mariadb:11  # start MariaDB with persistent volume
+  docker.io/library/mariadb:11.8  # start MariaDB with persistent volume
 ```
 
 **Step 3: Wait for the DB to initialise (watch logs):**
@@ -3204,7 +3377,7 @@ podman run -d \
   -v mariadb-lab:/var/lib/mysql \
   --secret lab_db_pass \
   -e MARIADB_ROOT_PASSWORD_FILE="/run/secrets/lab_db_pass" \
-  docker.io/library/mariadb:11  # start fresh container with the same volume
+  docker.io/library/mariadb:11.8  # start fresh container with the same volume
 podman logs -f mariadb-lab2  # wait for ready
 ```
 
@@ -3223,11 +3396,13 @@ podman secret rm lab_db_pass
 ```
 
 
-[^ Go to TOC](#m05-table-of-contents)
+[^ Back to TOC](#m05-table-of-contents)
 
 ## Volume Backup and Restore Pattern {#m05-volume-backup-and-restore-pattern}
 
 Named volumes can be backed up by running a helper container that reads from the volume and writes a tar file.
+
+> **Teaching note:** the `./backups` bind mount only hands the archive to the host. Bind mounts are shown for teaching; keep service data in named volumes.
 
 The previous lab's cleanup already removed `mariadb-lab`. This pattern uses its own volume so you can run it immediately after that lab.
 
@@ -3261,10 +3436,19 @@ podman run --rm -v backup-demo-restore:/data:ro docker.io/library/alpine:latest 
 podman volume rm backup-demo backup-demo-restore
 ```
 
+**Module cleanup** (removes everything this module created):
+
+```bash
+rm -rf ./backups                     # files written by container root are owned by your UID
+podman volume rm -f dbdata           # the demo volume from the first sections (DATA LOSS)
+podman unshare rm -rf ./mnt-demo 2>/dev/null || true  # if you skipped the cleanup in the unshare section
+podman rmi docker.io/library/mariadb:11.8  # optional: the image is large
+```
+
 This is a **logical backup** at the filesystem level. For database-consistent backups, prefer `mysqldump` / `mariadb-dump` over raw volume backups — they handle transactions correctly.
 
 
-[^ Go to TOC](#m05-table-of-contents)
+[^ Back to TOC](#m05-table-of-contents)
 
 ## Checkpoint {#m05-checkpoint}
 
@@ -3275,7 +3459,7 @@ This is a **logical backup** at the filesystem level. For database-consistent ba
 - You know the basic backup/restore pattern for volumes.
 
 
-[^ Go to TOC](#m05-table-of-contents)
+[^ Back to TOC](#m05-table-of-contents)
 
 ## Quick Quiz {#m05-quick-quiz}
 
@@ -3292,7 +3476,7 @@ This is a **logical backup** at the filesystem level. For database-consistent ba
 6) You want a config file to be read-only inside the container and the bind mount path must not be modified. What mount option do you add?
 
 
-[^ Go to TOC](#m05-table-of-contents)
+[^ Back to TOC](#m05-table-of-contents)
 
 ## Further Reading {#m05-further-reading}
 
@@ -3303,9 +3487,11 @@ This is a **logical backup** at the filesystem level. For database-consistent ba
 - `podman-unshare(1)`: https://docs.podman.io/en/latest/markdown/podman-unshare.1.html
 
 
-[^ Go to TOC](#m05-table-of-contents)
+[^ Back to TOC](#m05-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -3319,26 +3505,83 @@ This is a **logical backup** at the filesystem level. For database-consistent ba
 
 - [Learning Goals](#m06-learning-goals)
 - [Minimum Path (If You Are Short on Time)](#m06-minimum-path-if-you-are-short-on-time)
-- [1  How Container Networking Works (Mental Model)](#m06-1-how-container-networking-works-mental-model)
-- [2  Rootless Networking In Depth](#m06-2-rootless-networking-in-depth)
-- [3  Port Publishing](#m06-3-port-publishing)
-- [4  The Default Network vs User-Defined Networks](#m06-4-the-default-network-vs-user-defined-networks)
-- [5  Container DNS and Service Discovery](#m06-5-container-dns-and-service-discovery)
-- [6  Connecting Containers to Multiple Networks](#m06-6-connecting-containers-to-multiple-networks)
-- [7  Inspecting Network State](#m06-7-inspecting-network-state)
-- [8  Network Drivers — Deeper Look](#m06-8-network-drivers--deeper-look)
-- [9  Network Security Patterns](#m06-9-network-security-patterns)
-- [10  Full Lab: Three-Tier Isolated Stack](#m06-10-full-lab-three-tier-isolated-stack)
-- [11  Connecting Containers to Pods on a Network](#m06-11-connecting-containers-to-pods-on-a-network)
-- [12  Networking in Quadlet (systemd) Deployments](#m06-12-networking-in-quadlet-systemd-deployments)
-- [13  Troubleshooting Networking](#m06-13-troubleshooting-networking)
-- [14  Common Patterns Reference](#m06-14-common-patterns-reference)
+- [1 How Container Networking Works (Mental Model)](#m06-1-how-container-networking-works-mental-model)
+  - [1.1 The Four Network Drivers](#m06-11-the-four-network-drivers)
+- [2 Rootless Networking In Depth](#m06-2-rootless-networking-in-depth)
+  - [2.1 User-Mode Networking Helpers](#m06-21-user-mode-networking-helpers)
+  - [2.2 What Rootless Networking Cannot Do (by default)](#m06-22-what-rootless-networking-cannot-do-by-default)
+  - [2.3 Allowing Privileged Ports for Rootless (When Needed)](#m06-23-allowing-privileged-ports-for-rootless-when-needed)
+- [3 Port Publishing](#m06-3-port-publishing)
+  - [3.1 Basic Port Mapping](#m06-31-basic-port-mapping)
+  - [3.2 Bind to a Specific Host Address](#m06-32-bind-to-a-specific-host-address)
+  - [3.3 Multiple Port Mappings](#m06-33-multiple-port-mappings)
+  - [3.4 UDP Port Mapping](#m06-34-udp-port-mapping)
+  - [3.5 Random Host Port (Ephemeral)](#m06-35-random-host-port-ephemeral)
+  - [3.6 Inspect Published Ports](#m06-36-inspect-published-ports)
+- [4 The Default Network vs User-Defined Networks](#m06-4-the-default-network-vs-user-defined-networks)
+  - [4.1 Why the Default Network Is Not Enough](#m06-41-why-the-default-network-is-not-enough)
+  - [4.2 Creating a User-Defined Network](#m06-42-creating-a-user-defined-network)
+  - [4.3 Custom Subnet and Gateway](#m06-43-custom-subnet-and-gateway)
+  - [4.4 Internal Networks (No External Access)](#m06-44-internal-networks-no-external-access)
+  - [4.5 Remove a Network](#m06-45-remove-a-network)
+  - [4.6 Bridge Networks Are Isolated From Each Other](#m06-46-bridge-networks-are-isolated-from-each-other)
+- [5 Container DNS and Service Discovery](#m06-5-container-dns-and-service-discovery)
+  - [5.1 How It Works](#m06-51-how-it-works)
+  - [5.2 Basic DNS Lab](#m06-52-basic-dns-lab)
+  - [5.3 Network Aliases](#m06-53-network-aliases)
+  - [5.4 Multiple Containers Sharing an Alias (Load-Balancing Pattern)](#m06-54-multiple-containers-sharing-an-alias-load-balancing-pattern)
+  - [5.5 Custom DNS Servers](#m06-55-custom-dns-servers)
+- [6 Connecting Containers to Multiple Networks](#m06-6-connecting-containers-to-multiple-networks)
+  - [6.1 Multi-Network Example](#m06-61-multi-network-example)
+  - [6.2 Disconnect from a Network Without Stopping](#m06-62-disconnect-from-a-network-without-stopping)
+- [7 Inspecting Network State](#m06-7-inspecting-network-state)
+  - [7.1 List All Networks](#m06-71-list-all-networks)
+  - [7.2 Detailed Network Info](#m06-72-detailed-network-info)
+  - [7.3 Which Network Is a Container On?](#m06-73-which-network-is-a-container-on)
+  - [7.4 Show Container IP Address](#m06-74-show-container-ip-address)
+  - [7.5 View Interfaces Inside a Running Container](#m06-75-view-interfaces-inside-a-running-container)
+  - [7.6 Host-Side View](#m06-76-host-side-view)
+- [8 Network Drivers — Deeper Look](#m06-8-network-drivers--deeper-look)
+  - [8.1 Bridge (Default)](#m06-81-bridge-default)
+  - [8.2 None (No Networking)](#m06-82-none-no-networking)
+  - [8.3 Host](#m06-83-host)
+  - [8.4 macvlan (Requires Root or Capabilities)](#m06-84-macvlan-requires-root-or-capabilities)
+- [9 Network Security Patterns](#m06-9-network-security-patterns)
+  - [9.1 The Principle: Expose Nothing You Don't Need To](#m06-91-the-principle-expose-nothing-you-dont-need-to)
+  - [9.2 Segment Networks by Trust Zone](#m06-92-segment-networks-by-trust-zone)
+  - [9.3 Combine with `--internal` Flag](#m06-93-combine-with---internal-flag)
+  - [9.4 Use `--network-alias` for Service Contracts](#m06-94-use---network-alias-for-service-contracts)
+  - [9.5 Avoid Publishing to 0.0.0.0 Unnecessarily](#m06-95-avoid-publishing-to-0000-unnecessarily)
+- [10 Full Lab: Three-Tier Isolated Stack](#m06-10-full-lab-three-tier-isolated-stack)
+  - [Step 1 — Create Networks](#m06-step-1--create-networks)
+  - [Step 2 — Start the "DB"](#m06-step-2--start-the-db)
+  - [Step 3 — Start the "App"](#m06-step-3--start-the-app)
+  - [Step 4 — Start the Reverse Proxy](#m06-step-4--start-the-reverse-proxy)
+  - [Step 5 — Verify Connectivity](#m06-step-5--verify-connectivity)
+  - [Step 6 — Cleanup](#m06-step-6--cleanup)
+- [11 Connecting Containers to Pods on a Network](#m06-11-connecting-containers-to-pods-on-a-network)
+- [12 Networking in Quadlet (systemd) Deployments](#m06-12-networking-in-quadlet-systemd-deployments)
+  - [12.1 Declare a Network Unit](#m06-121-declare-a-network-unit)
+  - [12.2 Reference the Network in a Container Unit](#m06-122-reference-the-network-in-a-container-unit)
+- [13 Troubleshooting Networking](#m06-13-troubleshooting-networking)
+  - [13.1 Symptom: Container Cannot Reach Another Container by Name](#m06-131-symptom-container-cannot-reach-another-container-by-name)
+  - [13.2 Symptom: Cannot Connect Even Though DNS Resolves](#m06-132-symptom-cannot-connect-even-though-dns-resolves)
+  - [13.3 Symptom: Port Published But Cannot Reach from Host](#m06-133-symptom-port-published-but-cannot-reach-from-host)
+  - [13.4 Symptom: `nc` or `wget` Not Available in Container](#m06-134-symptom-nc-or-wget-not-available-in-container)
+  - [13.5 Symptom: Container Cannot Reach the Internet](#m06-135-symptom-container-cannot-reach-the-internet)
+  - [13.6 Symptom: Sporadic Connection Failures (Rootless)](#m06-136-symptom-sporadic-connection-failures-rootless)
+  - [13.7 Symptom: Two Networks Cannot Talk, Even by IP](#m06-137-symptom-two-networks-cannot-talk-even-by-ip)
+  - [13.8 Useful Debugging One-Liners](#m06-138-useful-debugging-one-liners)
+- [14 Common Patterns Reference](#m06-14-common-patterns-reference)
+  - [Pattern A — Single Shared App Network (Simple Stack)](#m06-pattern-a--single-shared-app-network-simple-stack)
+  - [Pattern B — Segmented Networks (Recommended for Production)](#m06-pattern-b--segmented-networks-recommended-for-production)
+  - [Pattern C — Debug Sidecar (Ephemeral)](#m06-pattern-c--debug-sidecar-ephemeral)
+  - [Pattern D — One-Time Migration Container](#m06-pattern-d--one-time-migration-container)
 - [Checkpoint](#m06-checkpoint)
 - [Quick Quiz](#m06-quick-quiz)
 - [Further Reading](#m06-further-reading)
 
-
-[^ Go to TOC](#m06-table-of-contents)
+[^ Back to TOC](#m06-table-of-contents)
 
 ## Learning Goals {#m06-learning-goals}
 
@@ -3356,7 +3599,7 @@ By the end of this module you will be able to:
 - Understand how networking interacts with Quadlet (systemd) deployments.
 
 
-[^ Go to TOC](#m06-table-of-contents)
+[^ Back to TOC](#m06-table-of-contents)
 
 ## Minimum Path (If You Are Short on Time) {#m06-minimum-path-if-you-are-short-on-time}
 
@@ -3370,19 +3613,19 @@ If you only do a small slice of this module, do these:
 ---
 
 
-[^ Go to TOC](#m06-table-of-contents)
+[^ Back to TOC](#m06-table-of-contents)
 
 ## 1 How Container Networking Works (Mental Model) {#m06-1-how-container-networking-works-mental-model}
 
-Before running commands, build the mental model. Every container gets:
+Before running commands, build the mental model. Every container gets **a network namespace**: an isolated network stack with its own interfaces, routes, and firewall rules. How that namespace connects to anything else depends on the network mode. A rootless user meets three of them:
 
-1. **A network namespace** — an isolated network stack with its own interfaces, routes, and firewall rules.
-2. **A virtual Ethernet pair (veth)** — one end lives inside the container, the other end connects to a virtual bridge (or the host).
-3. **An IP address** assigned from the network's subnet.
+| How you start the container | Network mode | Interface inside | Address | Name resolution between containers |
+|---|---|---|---|---|
+| `podman run` with no `--network` | `pasta` (the rootless default) | A tap device with the same name as the host's main interface | A copy of the host's address, e.g. `192.168.1.20/24` | None. Containers cannot reach each other except through ports published on the host |
+| `podman run --network podman` | The built-in `podman` bridge | `eth0` (veth) | `10.88.0.0/16` | None. DNS is disabled on this network, but containers reach each other by IP |
+| `podman run --network appnet` | A user-defined bridge | `eth0` (veth) | `10.89.x.0/24` | Yes, by container name and alias (aardvark-dns) |
 
-When two containers are on the **same user-defined network**, the bridge lets them talk to each other by IP. Podman's embedded DNS resolver makes them also reachable **by name**.
-
-When a container is only on the **default network** (Podman's built-in `podman` bridge), DNS-based discovery is disabled. This is a deliberate design choice — it motivates you to create explicit named networks.
+When two containers are on the **same user-defined network**, the bridge lets them talk to each other by IP, and Podman's DNS resolver makes them reachable **by name**. Neither the `pasta` default nor the `podman` bridge gives you name-based discovery. That is deliberate: it pushes you to create explicit named networks.
 
 ```mermaid
 flowchart TD
@@ -3390,8 +3633,8 @@ flowchart TD
         subgraph "User-Defined Network (appnet)"
             A["Container A<br/>10.89.1.2"] <-->|"bridge + DNS"| B["Container B<br/>10.89.1.3"]
         end
-        subgraph "Default Network (podman)"
-            C["Container C<br/>10.89.0.2"] ---|"IP only — no DNS"| D["Container D<br/>10.89.0.3"]
+        subgraph "Built-in network (podman)"
+            C["Container C<br/>10.88.0.2"] ---|"IP only — no DNS"| D["Container D<br/>10.88.0.3"]
         end
         BR1["netavark bridge<br/>podman1"]
         BR2["netavark bridge<br/>podman0"]
@@ -3400,6 +3643,7 @@ flowchart TD
     B --> BR1
     C --> BR2
     D --> BR2
+    E["Container E<br/>no --network<br/>own namespace, host address copy"] -->|"pasta"| I
     BR1 -->|"NAT / pasta"| I["Internet"]
     BR2 -->|"NAT / pasta"| I
 ```
@@ -3408,69 +3652,94 @@ flowchart TD
 
 | Driver | What it does | When to use it |
 |--------|-------------|----------------|
-| `bridge` | Virtual L2 bridge; default for user-defined networks | Almost everything |
+| `bridge` | Virtual L2 bridge; default for user-defined networks and the built-in `podman` network | Almost everything with more than one container |
 | `host` | Container joins the host network namespace | Low-level tools. Rootless can use it; ports below 1024 still fail without extra config |
 | `none` | No network interface except loopback | Batch jobs, maximum isolation |
 | `macvlan` | Container appears as a separate MAC on your LAN | IoT, legacy apps that need a real LAN address |
 
+Besides the drivers, `--network` takes modes that are not networks you create: `pasta` (the rootless default, one private stack per container), `container:<name>` (share another container's namespace), and `ns:<path>`.
+
 > **Rootless note:** `--network=host` does join the host network namespace, including for a rootless user. The container process still cannot bind ports below 1024 unless you lower `net.ipv4.ip_unprivileged_port_start` or grant `CAP_NET_BIND_SERVICE`. `macvlan` requires root on most kernels. Stick to `bridge` unless you have a specific reason.
 
-The bridges in the diagram live in the **rootless network namespace**, not in the host's network namespace. `ip link` on the host does not show them. Section 7.6 has the command that does.
+The bridges in the diagram live in the **rootless network namespace**, not in the host's network namespace. Podman creates that namespace the first time a rootless container joins a bridge network. `ip link` on the host does not show them. Section 7.6 has the command that does.
 
 ---
 
 
-[^ Go to TOC](#m06-table-of-contents)
+[^ Back to TOC](#m06-table-of-contents)
 
 ## 2 Rootless Networking In Depth {#m06-2-rootless-networking-in-depth}
 
 ### 2.1 User-Mode Networking Helpers {#m06-21-user-mode-networking-helpers}
 
-Rootless Podman uses two different pictures. Do not mix them.
+Rootless Podman cannot create real network devices on the host, so a user-mode helper carries packets between container namespaces and the host. Two pictures apply. Do not mix them.
 
-**Picture 1 — normal and user-defined networks (what the labs use).** Podman creates a rootless network namespace. Inside it, netavark builds bridges (`podman0` for the default network, another bridge per user-defined network) and aardvark-dns answers names. pasta (the Podman 5 default) connects that namespace to the host. Container addresses look like `10.89.0.0/24`, not `10.0.2.0/24`.
+**Picture 1: no `--network` (the rootless default).** Each container gets its own network namespace. pasta creates a tap device in it, copies the host's interface name, address and routes onto it, and forwards traffic through a user process on the host. There is no bridge and no DNS between containers. Published ports (`-p`) are bound by pasta itself.
 
-**Picture 2 — slirp4netns, or an explicit `--network=pasta`.** That is a per-container stack. `podman-run(1)` documents `10.0.2.0/24` for that mode. It is not the address plan of a rootless bridge network.
-
-| Helper | When you see it |
-|--------|-----------------|
-| **pasta** | Podman 5 / RHEL 10 default (`default_rootless_network_cmd`) |
-| **slirp4netns** | Previous default, or when `containers.conf` still sets it |
+**Picture 2: bridge networks** (`--network podman` or a user-defined network, which is what the multi-container labs use). Podman creates one shared **rootless network namespace**. Inside it, netavark builds Linux bridges (`podman0` for `podman`, `podman1` and up for user-defined networks), aardvark-dns answers names, and nftables rules do NAT. pasta connects that namespace to the host. Published ports go through **rootlessport**, a small user-space proxy, by default.
 
 ```mermaid
 flowchart LR
-    subgraph "Rootless network namespace"
-        C["Container eth0<br/>10.89.0.x"]
-        BR["netavark bridge podman0<br/>aardvark-dns"]
+    subgraph "Picture 1: no --network"
+        C1["Container netns<br/>tap: host address copy"]
+    end
+    subgraph "Picture 2: bridge networks"
+        subgraph "Rootless network namespace"
+            C2["Container eth0<br/>10.89.0.x"]
+            BR["netavark bridge podman1<br/>aardvark-dns, nftables NAT"]
+        end
+        RP["rootlessport<br/>(published ports)"]
     end
     subgraph "Host network namespace"
         P["pasta"]
         H["Host interface"]
     end
-    C --> BR
+    C1 --> P
+    C2 --> BR
     BR --> P
+    RP -->|"-p host port"| C2
     P --> H
 ```
 
-`{{.Host.NetworkBackend}}` is `netavark` or `cni`. It is not pasta vs slirp4netns. The helper is `RootlessNetworkCmd`. `Slirp4NetnsOptions` and `PastaOptions` are both filled in even when only one helper is active.
+| Helper | Role |
+|---|---|
+| **pasta** | The only rootless network helper in Podman 6 (`default_rootless_network_cmd`). Default since Podman 5. |
+| **rootlessport** | Default forwarder for ports published on rootless bridge networks (`rootless_port_forwarder`). |
+| **netavark** | The only network backend in Podman 6. Creates bridges, NAT and firewall rules. |
+| **aardvark-dns** | DNS server for bridge networks with `dns_enabled: true`. |
+
+> **Changed in Podman 6:** slirp4netns and the `--network-cmd-path` option are removed, and so is the CNI network backend. netavark uses nftables only (no iptables). See [Appendix 95](95-podman-6-changes.md).
+
+Check what your host uses:
 
 ```bash
-podman info --format '{{.Host.NetworkBackend}}'       # netavark or cni
-podman info --format '{{.Host.RootlessNetworkCmd}}'   # pasta on Podman 5
+podman info --format '{{.Host.NetworkBackend}}'         # netavark
+podman info --format '{{.Host.RootlessNetworkCmd}}'     # pasta
+podman info --format '{{.Host.RootlessPortForwarder}}'  # rootlessport
 ```
 
-You can switch the rootless backend in `~/.config/containers/containers.conf`:
+> **Podman 5.x:** The first two commands work. `NetworkBackend` can also be `cni`, and `RootlessNetworkCmd` can be `slirp4netns` if `containers.conf` selects it. The `RootlessPortForwarder` field does not exist, so that template fails; Podman 5.x always uses rootlessport for bridge networks. `podman info` also shows `Slirp4NetnsOptions`, which Podman 6 dropped.
 
-```ini
+There is no helper left to switch in Podman 6: `default_rootless_network_cmd` accepts only `pasta`. To change a network setting for your user, add a drop-in file instead of writing a full `~/.config/containers/containers.conf`. When a user file exists it is the only main file Podman reads, so it hides every system setting; a drop-in only adds to them.
+
+```bash
+mkdir -p ~/.config/containers/containers.conf.d
+cat > ~/.config/containers/containers.conf.d/50-network.conf <<'EOF'
 [network]
-default_rootless_network_cmd = "pasta"
+# Experimental in Podman 6: forward published ports with pasta so the
+# container sees the client's real source IP. Change it only while no
+# rootless containers are running.
+#rootless_port_forwarder = "pasta"
+EOF
 ```
+
+> **Podman 5.x:** `default_rootless_network_cmd` also accepts `slirp4netns`. Podman 5.x merges the `/usr/share`, `/etc` and `~/.config` `containers.conf` files key by key, so a small user file is safe there.
 
 ### 2.2 What Rootless Networking Cannot Do (by default) {#m06-22-what-rootless-networking-cannot-do-by-default}
 
 - Bind ports < 1024 without extra OS configuration. On this platform `net.ipv4.ip_unprivileged_port_start` is typically 1024, and `/usr/bin/pasta` has no file capabilities, so those binds fail until you lower the sysctl or add `CAP_NET_BIND_SERVICE`.
 - Create `macvlan` / `ipvlan` adapters (kernel requires `CAP_NET_ADMIN`).
-- Skip the rootless network namespace. `--network=host` joins the host network namespace. The limit that remains is privileged ports, not "the interfaces are invisible."
+- Skip user-mode forwarding. `--network=host` joins the host network namespace. The limit that remains is privileged ports, not "the interfaces are invisible."
 
 ### 2.3 Allowing Privileged Ports for Rootless (When Needed) {#m06-23-allowing-privileged-ports-for-rootless-when-needed}
 
@@ -3490,27 +3759,30 @@ Prefer a high port. This course does not use systemd socket activation for publi
 ---
 
 
-[^ Go to TOC](#m06-table-of-contents)
+[^ Back to TOC](#m06-table-of-contents)
 
 ## 3 Port Publishing {#m06-3-port-publishing}
 
 ### 3.1 Basic Port Mapping {#m06-31-basic-port-mapping}
 
-Syntax: `-p <host-port>:<container-port>`
+Syntax: `-p [<host-address>:]<host-port>:<container-port>`
 
 ```bash
-podman run -d --name web1 -p 10120:80 docker.io/library/nginx:stable  # run a container
+podman run -d --name web1 -p 127.0.0.1:10120:80 docker.io/library/nginx:stable  # loopback only
 curl -sS http://127.0.0.1:10120/ | head  # verify HTTP endpoint
 ```
 
+Who listens on the host port depends on the network (Section 2.1). For a container without `--network`, pasta binds it. For a container on a bridge network, rootlessport binds it. `ss -ltnp` on the host shows which process holds the port.
+
 ### 3.2 Bind to a Specific Host Address {#m06-32-bind-to-a-specific-host-address}
 
-By default `-p 10120:80` listens on all host interfaces (`0.0.0.0`).
-To restrict to loopback only:
+Without an address, `-p 10121:80` listens on all host interfaces (`0.0.0.0`), so other machines on your network can reach it:
 
 ```bash
-podman run -d --name web-lo -p 127.0.0.1:10121:80 docker.io/library/nginx:stable  # loopback, different host port from web1
+podman run -d --name web-all -p 10121:80 docker.io/library/nginx:stable  # all interfaces: reachable from the LAN
 ```
+
+The course binds lab ports to `127.0.0.1` unless a step needs another machine to connect.
 
 To listen on a specific network interface IP, use an address this host actually has (`ip -4 -br addr`). Pasta refuses an address that is not on the host.
 
@@ -3523,21 +3795,23 @@ This is important for security: a backend service should never be published to `
 ### 3.3 Multiple Port Mappings {#m06-33-multiple-port-mappings}
 
 ```bash
-podman run -d --name multi -p 10123:80 -p 10128:443 docker.io/library/nginx:stable  # run a container
+podman run -d --name multi -p 127.0.0.1:10123:80 -p 127.0.0.1:10128:443 docker.io/library/nginx:stable  # two ports
 ```
 
 ### 3.4 UDP Port Mapping {#m06-34-udp-port-mapping}
 
 ```bash
-podman run -d --name dns-demo -p 10124:53/udp -p 10124:53/tcp docker.io/library/alpine:latest sleep 600  # run a container
+podman run -d --name dns-demo -p 127.0.0.1:10124:53/udp -p 127.0.0.1:10124:53/tcp docker.io/library/alpine:latest sleep 600  # same port, both protocols
 ```
 
 ### 3.5 Random Host Port (Ephemeral) {#m06-35-random-host-port-ephemeral}
 
 ```bash
-podman run -d --name rand-port -p 80 docker.io/library/nginx:stable  # run a container
+podman run -d --name rand-port -p 127.0.0.1::80 docker.io/library/nginx:stable  # empty host port: Podman picks one
 podman port rand-port          # see what port was assigned
 ```
+
+The assigned port comes from the kernel's ephemeral range (usually 32768-60999). It falls outside the course port range 10120-10128, which is fine for a throwaway test.
 
 ### 3.6 Inspect Published Ports {#m06-36-inspect-published-ports}
 
@@ -3555,25 +3829,29 @@ podman inspect web1 | python3 -m json.tool | grep -A10 '"Ports"'  # inspect cont
 Cleanup:
 
 ```bash
-podman rm -f web1 web-lo web-iface multi rand-port dns-demo  # cleanup containers
+podman rm -f web1 web-all web-iface multi rand-port dns-demo  # cleanup containers (-f ignores names you did not create)
 ```
 
 ---
 
 
-[^ Go to TOC](#m06-table-of-contents)
+[^ Back to TOC](#m06-table-of-contents)
 
 ## 4 The Default Network vs User-Defined Networks {#m06-4-the-default-network-vs-user-defined-networks}
 
 ### 4.1 Why the Default Network Is Not Enough {#m06-41-why-the-default-network-is-not-enough}
 
-When you run `podman run` without `--network`, the container joins the default `podman` bridge.
+When you run `podman run` without `--network` as a rootless user, the container does **not** join a bridge. It gets its own pasta network stack (Section 2.1). That isolates it well, but it cannot talk to other containers except through ports published on the host.
 
-Problems with the default network:
+> **Podman 5.x:** Same as Podman 6. Rootful Podman, on any version, puts a container without `--network` on the `podman` bridge instead.
+
+The built-in `podman` bridge (`--network podman`, and the rootful default) has other problems:
 
 1. **No automatic DNS.** Containers cannot find each other by name.
-2. **Shared blast radius.** All containers on the default network can reach each other at the IP level.
-3. **No isolation.** A compromised container can attempt connections to any other container on the same bridge.
+2. **Shared blast radius.** Every container on that bridge can reach every other one at the IP level.
+3. **No grouping.** A compromised container can attempt connections to any other container on the same bridge, whichever application it belongs to.
+
+User-defined networks fix all three: DNS by name, and one network per application or tier.
 
 ### 4.2 Creating a User-Defined Network {#m06-42-creating-a-user-defined-network}
 
@@ -3587,7 +3865,7 @@ List networks:
 podman network ls  # list networks
 ```
 
-Expected output includes your new `appnet` plus built-in networks.
+Expected output: your new `appnet` and the built-in `podman` network.
 
 Inspect the network (shows subnet, gateway, driver):
 
@@ -3640,23 +3918,59 @@ podman network rm myapp-net    # remove the custom-subnet demo network
 
 ### 4.5 Remove a Network {#m06-45-remove-a-network}
 
-```bash
-podman network rm appnet  # remove the network
-```
-
-You cannot remove a network that has active containers attached. Stop and remove containers first:
+Keep `appnet` for now: Section 7 inspects it and removes it at the end. These are the commands:
 
 ```bash
-podman network rm appnet           # may fail if containers are running
-podman ps --filter network=appnet  # find connected containers
-podman rm -f $(podman ps -q --filter network=appnet)  # force remove connected containers
-podman network rm appnet  # remove a network
+podman network rm appnet  # fails if any container (running or stopped) still uses it
 ```
+
+If containers are still attached, find them, then remove the network together with them:
+
+```bash
+podman ps -a --filter network=appnet  # list attached containers
+podman network rm -f appnet           # -f also removes those containers
+```
+
+Podman 6.1 adds `--ignore` (`-i`): `podman network rm -i appnet` succeeds even when the network is already gone, which is useful in cleanup scripts.
+
+> **Podman 5.x:** There is no `--ignore`. Use `podman network exists appnet && podman network rm appnet`.
+
+### 4.6 Bridge Networks Are Isolated From Each Other {#m06-46-bridge-networks-are-isolated-from-each-other}
+
+Containers on **different** bridge networks cannot talk to each other, even by IP address. netavark adds nftables rules that drop traffic between bridges.
+
+> **Changed in Podman 6:** Bridge networks default to `isolate=strict` (netavark 2). On Podman 5.x two containers on different user-defined networks could reach each other by IP (only DNS kept them apart). See [Appendix 95](95-podman-6-changes.md).
+
+Prove it:
+
+```bash
+podman network create net-a
+podman network create net-b
+podman run -d --name iso-target --network net-a docker.io/library/alpine:latest \
+  sh -c 'while true; do echo hi | nc -l -p 8080; done'
+IP=$(podman inspect iso-target --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')
+podman run --rm --network net-b docker.io/library/alpine:latest \
+  sh -c "nc -w 2 $IP 8080 && echo REACHED || echo BLOCKED"   # expected on Podman 6: BLOCKED
+podman rm -f -t 0 iso-target
+podman network rm net-a net-b
+```
+
+The `isolate` option on `podman network create` controls this:
+
+| Value | Effect |
+|---|---|
+| `strict` (default) | Block traffic to and from every other bridge network |
+| `true` | Block traffic only to other networks that also have isolation on |
+| `false` | No isolation: the Podman 5.x behaviour |
+
+Use `podman network create --opt isolate=false <name>` on **both** networks only if two networks really must exchange traffic. The better fix is usually to attach the one container that needs both sides to both networks (Section 6).
+
+> **Podman 5.x:** The test above prints `hi` and `REACHED`. Create the networks with `--opt isolate=true` to get isolation there.
 
 ---
 
 
-[^ Go to TOC](#m06-table-of-contents)
+[^ Back to TOC](#m06-table-of-contents)
 
 ## 5 Container DNS and Service Discovery {#m06-5-container-dns-and-service-discovery}
 
@@ -3755,14 +4069,15 @@ podman run --rm --add-host myservice:10.0.1.50 docker.io/library/alpine:latest s
 ---
 
 
-[^ Go to TOC](#m06-table-of-contents)
+[^ Back to TOC](#m06-table-of-contents)
 
 ## 6 Connecting Containers to Multiple Networks {#m06-6-connecting-containers-to-multiple-networks}
 
 A container can be a member of more than one network simultaneously. This is the correct way to build a tiered architecture:
 
-```
-[internet] -> [frontend-net] -> [app] -> [backend-net] -> [db]
+```mermaid
+flowchart LR
+    I["internet"] --> F["frontend-net"] --> A["app"] --> B["backend-net"] --> D["db"]
 ```
 
 - `app` is on both `frontend-net` and `backend-net`.
@@ -3789,7 +4104,7 @@ flowchart LR
 
 ```bash
 podman network create frontend-net  # create a network
-podman network create backend-net  # create a network
+podman network create --internal backend-net  # internal: no route out, matching the diagram
 
 # DB: only on backend
 podman run -d --name db --network backend-net docker.io/library/alpine:latest sleep 600  # run a container
@@ -3806,12 +4121,18 @@ podman run -d --name frontend --network frontend-net docker.io/library/alpine:la
 # Verify: frontend can reach app
 podman exec frontend sh -lc 'getent hosts app'  # run a command in a running container
 
-# Verify: frontend CANNOT reach db (different network)
+# Verify: frontend CANNOT resolve db (different network, so a different DNS scope)
 podman exec frontend sh -lc 'getent hosts db || echo "NOT REACHABLE"'  # run a command in a running container
+
+# Verify: frontend CANNOT reach db by IP either (bridge isolation, Section 4.6)
+DBIP=$(podman inspect db --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')
+podman exec frontend sh -lc "ping -c1 -W2 $DBIP >/dev/null && echo REACHED || echo BLOCKED"  # Podman 6: BLOCKED
 
 # Verify: app CAN reach db
 podman exec app sh -lc 'getent hosts db'  # run a command in a running container
 ```
+
+`app` reaches `db` even with strict isolation, because `app` has an interface on `backend-net` itself. Isolation only blocks traffic that would cross from one bridge to another.
 
 ### 6.2 Disconnect from a Network Without Stopping {#m06-62-disconnect-from-a-network-without-stopping}
 
@@ -3824,7 +4145,7 @@ podman network disconnect backend-net app  # detach a container from a network
 Verify the container no longer has the interface:
 
 ```bash
-podman exec app cat /proc/net/dev  # alpine has no ip; this lists interfaces
+podman exec app ip addr  # BusyBox ip: only lo and eth0 (frontend-net) remain
 ```
 
 Reconnect:
@@ -3843,9 +4164,15 @@ podman network rm frontend-net backend-net # remove networks
 ---
 
 
-[^ Go to TOC](#m06-table-of-contents)
+[^ Back to TOC](#m06-table-of-contents)
 
 ## 7 Inspecting Network State {#m06-7-inspecting-network-state}
+
+This section uses `appnet` from Section 4.2 and one container on it. If you removed `appnet`, create it again first with `podman network create appnet`.
+
+```bash
+podman run -d --name inspect-demo --network appnet docker.io/library/alpine:latest sleep 600  # something to inspect
+```
 
 ### 7.1 List All Networks {#m06-71-list-all-networks}
 
@@ -3882,17 +4209,20 @@ podman inspect <name> --format '{{range .NetworkSettings.Networks}}{{.IPAddress}
 For multi-network containers:
 
 ```bash
-podman inspect app --format '{{range $name, $net := .NetworkSettings.Networks}}{{$name}}: {{$net.IPAddress}}{{"\n"}}{{end}}'  # inspect container/image metadata
+podman inspect <name> --format '{{range $name, $net := .NetworkSettings.Networks}}{{$name}}: {{$net.IPAddress}}{{"\n"}}{{end}}'  # one line per network
 ```
+
+Try both with `inspect-demo` as `<name>`. A container started without `--network` prints nothing here: pasta mode has no entry under `.NetworkSettings.Networks`.
 
 ### 7.5 View Interfaces Inside a Running Container {#m06-75-view-interfaces-inside-a-running-container}
 
-`ip` is not in Alpine or the official nginx image. Use an image that has iproute2, or read `/proc/net/dev`.
+Alpine has BusyBox `ip`. The official nginx image has no `ip` at all; read `/proc/net/dev` there.
 
 ```bash
-podman exec <name> cat /proc/net/dev  # interfaces without the ip command
-podman exec <name> cat /proc/net/route  # routes without the ip command
-podman exec <name> cat /etc/resolv.conf  # run a command in a running container
+podman exec inspect-demo ip addr         # BusyBox ip in Alpine
+podman exec inspect-demo ip route        # default route via the network gateway
+podman exec <name> cat /proc/net/dev     # interfaces, for images without ip
+podman exec <name> cat /etc/resolv.conf  # DNS server: the network's gateway address
 ```
 
 ### 7.6 Host-Side View {#m06-76-host-side-view}
@@ -3901,12 +4231,24 @@ Rootless bridges are not in the host network namespace. `ip link` on the host sh
 
 ```bash
 podman unshare --rootless-netns ip link show type bridge  # podman0 and user-defined bridges
+podman unshare --rootless-netns nft list ruleset          # netavark's NAT and isolation rules (table inet netavark)
+```
+
+The rootless netns exists only while at least one container is on a bridge network; with none running, these commands show nothing.
+
+> **Changed in Podman 6:** netavark writes nftables rules only. iptables support is gone, so `iptables -L` shows nothing useful. The `firewall_driver` setting in `containers.conf` accepts `nftables`, `none` or `firewalld` (experimental). See [Appendix 95](95-podman-6-changes.md).
+
+Cleanup for this section:
+
+```bash
+podman rm -f -t 0 inspect-demo
+podman network rm appnet
 ```
 
 ---
 
 
-[^ Go to TOC](#m06-table-of-contents)
+[^ Back to TOC](#m06-table-of-contents)
 
 ## 8 Network Drivers — Deeper Look {#m06-8-network-drivers--deeper-look}
 
@@ -3918,13 +4260,25 @@ podman network create --driver bridge mybridge  # create a network
 
 Characteristics:
 - Creates a Linux bridge in the rootless network namespace (netavark's default bridge is `podman0`). It is not visible to `ip link` in the host netns.
-- Uses NAT (masquerade) for outbound traffic, with pasta carrying packets to the host.
-- Containers get private IPs (often `10.89.0.0/24`). The host reaches published ports through pasta, not by routing onto that bridge.
+- Uses NAT (masquerade, nftables) for outbound traffic, with pasta carrying packets to the host.
+- Containers get private IPs (`10.89.x.0/24` for user-defined networks, `10.88.0.0/16` for `podman`). The host cannot route onto that bridge; it reaches published ports through the port forwarder.
+- Is isolated from every other bridge network by default (`isolate=strict`, Section 4.6).
+
+**Port forwarding on rootless bridge networks** is set by `rootless_port_forwarder` in `containers.conf`:
+
+| Value | How it works | Client source IP inside the container |
+|---|---|---|
+| `rootlessport` (default) | A user-space proxy process accepts the connection on the host and opens a new one into the container | Lost: the container sees an address from the rootless network, not the client's |
+| `pasta` (experimental, Podman 6) | pasta adds forwarding rules and splices the traffic | Preserved |
+
+Containers started **without** `--network` are different: pasta binds their published ports directly and passes connections from other machines in with the client's source address.
+
+> **Podman 5.x:** There is no `rootless_port_forwarder` setting. Bridge networks always use rootlessport.
 
 ### 8.2 None (No Networking) {#m06-82-none-no-networking}
 
 ```bash
-podman run --rm --network none registry.fedoraproject.org/fedora:latest ip addr  # alpine has no ip
+podman run --rm --network none docker.io/library/alpine:latest ip addr  # BusyBox ip
 ```
 
 Only `lo` (loopback) is present. Useful for:
@@ -3934,10 +4288,12 @@ Only `lo` (loopback) is present. Useful for:
 ### 8.3 Host {#m06-83-host}
 
 ```bash
-podman run --rm --network host registry.fedoraproject.org/fedora:latest ip addr  # joins the host netns
+podman run --rm --network host docker.io/library/alpine:latest ip addr  # joins the host netns
 ```
 
 The container sees the host's network interfaces. There is no NAT and no port mapping. Rootless processes still cannot bind ports below 1024. Avoid `--network=host` for production services in this course.
+
+> **Changed in Podman 6:** With `--network host`, the name `host.containers.internal` resolves to `127.0.0.1`, because the container already shares the host's loopback. See [Appendix 95](95-podman-6-changes.md).
 
 ### 8.4 macvlan (Requires Root or Capabilities) {#m06-84-macvlan-requires-root-or-capabilities}
 
@@ -3951,7 +4307,7 @@ The container appears as a distinct host on your physical LAN. Useful for legacy
 ---
 
 
-[^ Go to TOC](#m06-table-of-contents)
+[^ Back to TOC](#m06-table-of-contents)
 
 ## 9 Network Security Patterns {#m06-9-network-security-patterns}
 
@@ -3988,13 +4344,28 @@ flowchart TD
 
 ### 9.2 Segment Networks by Trust Zone {#m06-92-segment-networks-by-trust-zone}
 
-```
-[public-net]   web / proxy containers only
-[app-net]      app containers + proxy
-[db-net]       db containers + app
+```mermaid
+flowchart LR
+    subgraph PUB["public-net"]
+        PX["proxy"]
+    end
+    subgraph APPN["app-net"]
+        PX2["proxy"]
+        AP["app"]
+    end
+    subgraph DBN["db-net"]
+        AP2["app"]
+        DBX["db"]
+    end
 ```
 
-The DB is never on `public-net`. The proxy is never on `db-net`.
+| Network | Members |
+|---|---|
+| `public-net` | web / proxy containers only |
+| `app-net` | app containers + proxy |
+| `db-net` | db containers + app |
+
+The DB is never on `public-net`. The proxy is never on `db-net`. A container listed in two networks has an interface on each; because bridges are isolated (Section 4.6), that container is the only path between them.
 
 ### 9.3 Combine with `--internal` Flag {#m06-93-combine-with---internal-flag}
 
@@ -4045,7 +4416,7 @@ When you upgrade a service, you swap the container and preserve the alias. Nothi
 ---
 
 
-[^ Go to TOC](#m06-table-of-contents)
+[^ Back to TOC](#m06-table-of-contents)
 
 ## 10 Full Lab: Three-Tier Isolated Stack {#m06-10-full-lab-three-tier-isolated-stack}
 
@@ -4071,14 +4442,16 @@ podman run -d --name db --network app-net docker.io/library/alpine:latest sh -lc
 ### Step 3 — Start the "App" {#m06-step-3--start-the-app}
 
 ```bash
-podman run -d --name app --network app-net --network-alias api docker.io/library/alpine:latest sleep 600  # run a container
+podman run -d --name app --network app-net docker.io/library/alpine:latest sleep 600  # run a container
 ```
 
-Connect app to the frontend network as well:
+Connect app to the frontend network as well, with the alias `api` on that network:
 
 ```bash
-podman network connect frontend-net app  # attach a container to a network
+podman network connect --alias api frontend-net app  # attach with a DNS alias on frontend-net
 ```
+
+An alias belongs to one network. `--network-alias` on `podman run` applies only to the networks given at run time; it is not copied to a network you add later with `podman network connect`. Pass `--alias` to `connect` instead.
 
 ### Step 4 — Start the Reverse Proxy {#m06-step-4--start-the-reverse-proxy}
 
@@ -4100,7 +4473,7 @@ Proxy can reach app:
 podman exec proxy sh -lc 'getent hosts api && echo DNS OK'  # run a command in a running container
 ```
 
-Proxy CANNOT reach DB (different network):
+Proxy CANNOT reach DB (different network, so no DNS entry, and strict bridge isolation also blocks the IP):
 
 ```bash
 podman exec proxy sh -lc 'getent hosts db 2>&1 || echo "ISOLATED: expected"'  # run a command in a running container
@@ -4128,7 +4501,7 @@ podman network rm frontend-net app-net # remove networks
 ---
 
 
-[^ Go to TOC](#m06-table-of-contents)
+[^ Back to TOC](#m06-table-of-contents)
 
 ## 11 Connecting Containers to Pods on a Network {#m06-11-connecting-containers-to-pods-on-a-network}
 
@@ -4137,7 +4510,7 @@ Pods (covered in Module 7) and user-defined networks interact naturally. You can
 ```bash
 podman network create podnet  # create a network
 
-podman pod create --name mypod --network podnet -p 10127:80  # create a pod
+podman pod create --name mypod --network podnet -p 127.0.0.1:10127:80  # create a pod
 
 podman run -d --pod mypod --name pod-nginx docker.io/library/nginx:stable  # run a container
 
@@ -4152,7 +4525,7 @@ podman network rm podnet  # remove the network
 ---
 
 
-[^ Go to TOC](#m06-table-of-contents)
+[^ Back to TOC](#m06-table-of-contents)
 
 ## 12 Networking in Quadlet (systemd) Deployments {#m06-12-networking-in-quadlet-systemd-deployments}
 
@@ -4181,14 +4554,23 @@ Image=docker.io/library/nginx:stable
 Network=appnet.network
 ```
 
-Systemd will automatically create `appnet` before starting your container and the dependency chain is managed for you.
+Quadlet generates `appnet-network.service`, which creates the network before your container starts, and adds the dependency for you. The Podman network it creates is called **`systemd-appnet`**, not `appnet`: Quadlet prefixes the name unless you set it. To get exactly `appnet`, add `NetworkName=` to the `[Network]` section:
+
+```ini
+[Network]
+NetworkName=appnet
+Driver=bridge
+Internal=true
+```
+
+`podman network ls` shows the name in use. Inside the container unit, `Network=appnet.network` works in both cases.
 
 Full Quadlet networking is covered in Module 11.
 
 ---
 
 
-[^ Go to TOC](#m06-table-of-contents)
+[^ Back to TOC](#m06-table-of-contents)
 
 ## 13 Troubleshooting Networking {#m06-13-troubleshooting-networking}
 
@@ -4247,8 +4629,11 @@ podman port <name>  # show published ports
 # ss is not in Alpine or the official nginx image; /proc/net/tcp is.
 podman exec <name> cat /proc/net/tcp
 
-# Check host firewall (firewalld is the RHEL/Fedora tool)
+# Check host firewall (firewalld is the RHEL/Fedora tool) for access from other machines
 sudo firewall-cmd --list-all
+
+# Which host process holds the port: pasta (no --network) or rootlessport (bridge network)
+ss -ltnp | grep ':<port>'
 
 # Check the container's host binding
 podman inspect <name> --format '{{json .NetworkSettings.Ports}}'  # inspect container/image metadata
@@ -4260,7 +4645,7 @@ podman inspect <name> --format '{{json .NetworkSettings.Ports}}'  # inspect cont
 Use a debug sidecar with networking tools:
 
 ```bash
-podman run --rm --network <net> docker.io/library/nicolaka/netshoot:latest curl -v http://<target>:<port>/  # verify HTTP endpoint
+podman run --rm --network <net> docker.io/nicolaka/netshoot:latest curl -v http://<target>:<port>/  # verify HTTP endpoint
 ```
 
 Or use a minimal alpine with a one-liner install:
@@ -4291,7 +4676,7 @@ If DNS fails but the IP works, the problem is your DNS resolver configuration.
 
 ### 13.6 Symptom: Sporadic Connection Failures (Rootless) {#m06-136-symptom-sporadic-connection-failures-rootless}
 
-This is often a pasta/slirp4netns quirk with UDP under high load, or a port exhaustion issue.
+This is often a pasta or rootlessport limit with UDP under high load, or a port exhaustion issue.
 
 ```bash
 # pasta errors show up on the container, not on the Podman API socket
@@ -4301,7 +4686,15 @@ journalctl --user -u <name>.service -n 50 --no-pager   # when the container is a
 
 `podman.socket` is the API socket. It does not log pasta failures.
 
-### 13.7 Useful Debugging One-Liners {#m06-137-useful-debugging-one-liners}
+### 13.7 Symptom: Two Networks Cannot Talk, Even by IP {#m06-137-symptom-two-networks-cannot-talk-even-by-ip}
+
+On Podman 6 this is expected: bridge networks are isolated by default (Section 4.6). Attach the container that needs both sides to both networks with `podman network connect`, or create both networks with `--opt isolate=false`.
+
+```bash
+podman network inspect <net> --format '{{.Options}}'  # map[isolate:false] if isolation was turned off
+```
+
+### 13.8 Useful Debugging One-Liners {#m06-138-useful-debugging-one-liners}
 
 ```bash
 # All running container IPs
@@ -4320,7 +4713,7 @@ podman exec <name> cat /etc/resolv.conf  # run a command in a running container
 ---
 
 
-[^ Go to TOC](#m06-table-of-contents)
+[^ Back to TOC](#m06-table-of-contents)
 
 ## 14 Common Patterns Reference {#m06-14-common-patterns-reference}
 
@@ -4368,13 +4761,15 @@ podman run --rm --network app-tier myapp:latest ./migrate.sh  # do not pass secr
 ---
 
 
-[^ Go to TOC](#m06-table-of-contents)
+[^ Back to TOC](#m06-table-of-contents)
 
 ## Checkpoint {#m06-checkpoint}
 
 You should be able to answer the following without looking at commands:
 
 - What is the fundamental difference between the default `podman` network and a user-defined network?
+- Where does a rootless container go when you pass no `--network`, and why can two such containers not reach each other?
+- Why can two containers on different user-defined networks not reach each other by IP on Podman 6?
 - Why does `--internal` improve security for a database network?
 - How do containers find each other by name (what Podman feature enables this)?
 - When would you use a network alias instead of a container name?
@@ -4385,11 +4780,11 @@ You should be able to answer the following without looking at commands:
 ---
 
 
-[^ Go to TOC](#m06-table-of-contents)
+[^ Back to TOC](#m06-table-of-contents)
 
 ## Quick Quiz {#m06-quick-quiz}
 
-1. You have two containers on the default `podman` network. Container A tries to `curl http://container-b/`. It fails with "could not resolve host". What is the most likely cause and fix?
+1. You start two containers with `podman run` and no `--network`. Container A tries to `curl http://container-b/`. It fails with "could not resolve host". What is the most likely cause and fix?
 
 2. You start a database with `-p 5432:5432`. A security reviewer flags this as a problem. Why, and how do you fix it?
 
@@ -4404,21 +4799,25 @@ You should be able to answer the following without looking at commands:
 ---
 
 
-[^ Go to TOC](#m06-table-of-contents)
+[^ Back to TOC](#m06-table-of-contents)
 
 ## Further Reading {#m06-further-reading}
 
 - Podman networking documentation: `man podman-network`
 - aardvark-dns project (embedded DNS): https://github.com/containers/aardvark-dns
 - pasta (rootless networking helper): https://passt.top/
-- slirp4netns: https://github.com/rootless-containers/slirp4netns
-- CNI vs Netavark: https://podman.io/blogs/2022/05/05/podman-rootful-rootless.html
+- netavark (network backend, bridge isolation): https://github.com/containers/netavark
+- `podman-network-create(1)` (the `isolate` option): https://docs.podman.io/en/latest/markdown/podman-network-create.1.html
+- `containers.conf(5)` (`rootless_port_forwarder`, `firewall_driver`): https://github.com/containers/common/blob/main/docs/containers.conf.5.md
+- Podman 6 changes for this course: [Appendix 95](95-podman-6-changes.md)
 - nftables and container networking: see Module 13 (Troubleshooting)
 
 
-[^ Go to TOC](#m06-table-of-contents)
+[^ Back to TOC](#m06-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -4450,7 +4849,7 @@ You should be able to answer the following without looking at commands:
 
 Podman pods group multiple containers so they share certain namespaces — most importantly the **network namespace**. Understanding pods unlocks the sidecar pattern and is the conceptual bridge to Kubernetes.
 
-[^ Go to TOC](#m07-table-of-contents)
+[^ Back to TOC](#m07-table-of-contents)
 
 ---
 
@@ -4465,7 +4864,7 @@ By the end of this module you will be able to:
 - Decide when to use a pod vs when to use a shared network.
 - Know how Podman pods relate to Kubernetes pods.
 
-[^ Go to TOC](#m07-table-of-contents)
+[^ Back to TOC](#m07-table-of-contents)
 
 ---
 
@@ -4486,9 +4885,9 @@ graph TD
     HOST["Host"] -->|"port 10120 -> :80"| INF
 ```
 
-The key insight: **port publishing is attached to the pod, not to individual containers**. When you publish `-p 10120:80`, that binding lives on the infra container. Any container in the pod that listens on port 80 is reachable at `127.0.0.1:10120` from outside.
+The key insight: **port publishing is attached to the pod, not to individual containers**. When you publish `-p 127.0.0.1:10120:80`, that binding lives on the infra container. Any container in the pod that listens on port 80 is reachable at `127.0.0.1:10120` from outside.
 
-[^ Go to TOC](#m07-table-of-contents)
+[^ Back to TOC](#m07-table-of-contents)
 
 ---
 
@@ -4500,11 +4899,11 @@ Pods are useful when:
 
 2. **You want a single unit of deployment for a tightly-coupled pair** — if two containers are always deployed together, always stopped together, and always communicate on localhost, a pod models that relationship explicitly.
 
-3. **You are bridging to Kubernetes YAML** — Podman's pod model is intentionally similar to Kubernetes pods. If you plan to export your workload to a cluster, designing with pods now makes the `podman generate kube` output meaningful.
+3. **You are bridging to Kubernetes YAML** — Podman's pod model is intentionally similar to Kubernetes pods. If you plan to export your workload to a cluster, designing with pods now makes the `podman kube generate` output meaningful (`podman generate kube` is the older name and still works).
 
 They are **not required** for most workloads. If two services just need to talk to each other over a network and are independently scaled/deployed, a user-defined network is simpler and more flexible.
 
-[^ Go to TOC](#m07-table-of-contents)
+[^ Back to TOC](#m07-table-of-contents)
 
 ---
 
@@ -4515,16 +4914,24 @@ Every Podman pod contains an **infra container** — a minimal container that do
 Why is this necessary? Linux namespaces are owned by processes. If all containers in a pod shared namespaces directly, the first container to exit would destroy the namespace, killing the network for all other containers. The infra container solves this: it holds the namespace open for the lifetime of the pod, regardless of which application containers start or stop.
 
 ```bash
-podman pod create --name webpod -p 10120:80  # create a pod
-podman pod ps  # list pods — shows 1 container (the infra container)
-podman ps --pod  # show all containers including the infra container
+podman pod create --name infra-demo -p 127.0.0.1:10120:80  # create a pod
+podman pod ps     # list pods: 1 container (the infra container), status Created
+podman ps -a --pod  # -a: the infra container is Created, not running yet
 ```
 
-You will see a container named something like `webpod-infra`. It is always present and should be left alone. When you `podman pod rm`, the infra container is removed automatically.
+By default the infra container is named after the pod's ID, for example `4b24fcf83ca7-infra`, not after the pod's name. Pass `--infra-name` if you want a predictable name (the lab below does). The infra container should be left alone. When you `podman pod rm`, it is removed automatically.
 
-> **Note:** The infra container uses a very small image (`k8s.gcr.io/pause` or a Podman equivalent). It consumes almost no resources. Do not be alarmed by seeing it.
+The infra container and the pod stay in the `Created` state until you run `podman pod start` or add the first container with `podman run --pod`. Published ports are bound only then, so a port conflict shows up at start, not at create.
 
-[^ Go to TOC](#m07-table-of-contents)
+> **Note:** The infra container has no image. Podman runs its built-in `catatonit -P` pause process from a tiny generated root filesystem. It consumes almost no resources. Older Podman versions built a local `localhost/podman-pause` image for it, and Kubernetes uses `registry.k8s.io/pause`.
+
+Remove this demo pod before the next sections:
+
+```bash
+podman pod rm -f infra-demo  # remove the pod and its infra container
+```
+
+[^ Back to TOC](#m07-table-of-contents)
 
 ---
 
@@ -4554,7 +4961,7 @@ flowchart TD
 - You are targeting Kubernetes and want YAML that maps cleanly.
 - You want a single `podman pod rm` to clean up everything atomically.
 
-[^ Go to TOC](#m07-table-of-contents)
+[^ Back to TOC](#m07-table-of-contents)
 
 ---
 
@@ -4587,7 +4994,7 @@ Common sidecar examples:
 | TLS terminator | Handles TLS, forwards plain HTTP to the app on localhost |
 | Init sidecar | Runs a one-time setup step before the main container starts |
 
-[^ Go to TOC](#m07-table-of-contents)
+[^ Back to TOC](#m07-table-of-contents)
 
 ---
 
@@ -4595,7 +5002,7 @@ Common sidecar examples:
 
 ```bash
 # Create a pod with a published port
-podman pod create --name mypod -p 10120:80  # create a pod
+podman pod create --name mypod -p 127.0.0.1:10120:80  # create a pod (loopback only)
 
 # Add containers to an existing pod
 podman run -d --pod mypod --name web docker.io/library/nginx:stable  # run a container in a pod
@@ -4617,7 +5024,7 @@ podman pod rm -f mypod  # force stop and remove pod and all its containers
 
 > **Key lifecycle rule:** Stopping a pod stops all containers. Removing a pod removes all containers including the infra container. You cannot remove a pod's infra container independently.
 
-[^ Go to TOC](#m07-table-of-contents)
+[^ Back to TOC](#m07-table-of-contents)
 
 ---
 
@@ -4628,16 +5035,16 @@ In this lab you will see localhost networking between two containers inside a po
 **Step 1 — Create a pod and publish a port**
 
 ```bash
-podman pod create --name webpod -p 10120:80  # create a pod
+podman pod create --name webpod --infra-name webpod-infra -p 127.0.0.1:10120:80  # create a pod
 ```
 
 Confirm the infra container was created:
 
 ```bash
-podman ps --pod  # list containers showing pod membership
+podman ps -a --pod  # list containers showing pod membership (-a: it is not running yet)
 ```
 
-You will see the infra container already running even though you have not added application containers yet.
+You will see `webpod-infra` in the `Created` state even though you have not added application containers yet. It starts together with the first container you add.
 
 **Step 2 — Run an HTTP server inside the pod**
 
@@ -4696,7 +5103,7 @@ Both containers will show the **same network namespace** — confirming they sha
 podman pod rm -f webpod  # stop and remove the pod and all its containers
 ```
 
-[^ Go to TOC](#m07-table-of-contents)
+[^ Back to TOC](#m07-table-of-contents)
 
 ---
 
@@ -4708,7 +5115,7 @@ This lab simulates a real-world pattern: the main app writes logs to a shared vo
 
 ```bash
 podman volume create logvol  # create a shared log volume
-podman pod create --name logpod -p 10121:80  # create the pod
+podman pod create --name logpod -p 127.0.0.1:10121:80  # create the pod (loopback only)
 ```
 
 **Step 2 — Start the app (nginx writing access logs)**
@@ -4755,7 +5162,7 @@ podman pod rm -f logpod  # remove the pod and all containers
 podman volume rm logvol  # remove the log volume
 ```
 
-[^ Go to TOC](#m07-table-of-contents)
+[^ Back to TOC](#m07-table-of-contents)
 
 ---
 
@@ -4767,7 +5174,7 @@ You can manage a pod with Quadlet using a `.pod` unit. Containers in the pod ref
 # ~/.config/containers/systemd/mypod.pod
 [Pod]
 PodName=mypod
-PublishPort=10120:80
+PublishPort=127.0.0.1:10120:80
 ```
 
 ```ini
@@ -4787,11 +5194,11 @@ Restart=always
 WantedBy=default.target
 ```
 
-The generated service for the pod is `mypod-pod.service`. Container units declare `After=` and `Requires=` on it automatically when using `Pod=`.
+The generated service for the pod is `mypod-pod.service`. Quadlet adds `BindsTo=mypod-pod.service` and `After=mypod-pod.service` to a container unit automatically when it uses `Pod=`, so the explicit `After=` above is optional. The container itself is named `systemd-web` unless you set `ContainerName=`.
 
 > See Module 11 for full Quadlet details.
 
-[^ Go to TOC](#m07-table-of-contents)
+[^ Back to TOC](#m07-table-of-contents)
 
 ---
 
@@ -4810,22 +5217,22 @@ Podman's pod model is deliberately modeled after Kubernetes pods. The key simila
 | Liveness/readiness probes | Limited | [OK] |
 | Pod auto-restart policies | Via systemd | Via kubelet |
 
-The critical difference: **Podman pods run on a single machine**. Kubernetes pods can be scheduled to any node in the cluster. But because the interface is similar, a `podman generate kube mypod` can produce YAML that Kubernetes understands — making Podman pods a useful local prototyping tool.
+The critical difference: **Podman pods run on a single machine**. Kubernetes pods can be scheduled to any node in the cluster. But because the interface is similar, a `podman kube generate mypod` can produce YAML that Kubernetes understands — making Podman pods a useful local prototyping tool.
 
-[^ Go to TOC](#m07-table-of-contents)
+[^ Back to TOC](#m07-table-of-contents)
 
 ---
 
 ## Pod Lifecycle Notes {#m07-pod-lifecycle-notes}
 
-- **Creating a pod does not start application containers** — only the infra container starts automatically.
+- **Creating a pod starts nothing** — the pod and its infra container stay `Created` until `podman pod start` or the first `podman run --pod`.
 - **Stopping a pod stops all containers** — including the infra container.
 - **Removing a pod removes the infra container** — you cannot remove the infra container independently.
 - **A stopped pod retains its containers** — they can be started again with `podman pod start`.
-- **Exiting a container does not stop the pod** — other containers keep running; the pod remains in a degraded but not stopped state.
-- **Port conflicts are detected at pod creation time** — not at container start.
+- **Exiting a container does not stop the pod** — other containers keep running; `podman pod ps` shows the pod as `Degraded`.
+- **Port conflicts are detected when the pod starts** — not at `podman pod create`. The second pod that wants the same host port fails at `podman pod start` with `Address already in use` and stays `Created`.
 
-[^ Go to TOC](#m07-table-of-contents)
+[^ Back to TOC](#m07-table-of-contents)
 
 ---
 
@@ -4840,7 +5247,7 @@ Before moving on, confirm you can answer these:
 - [ ] I have run the two-container pod lab and confirmed localhost access between containers.
 - [ ] I understand how Podman pods relate to Kubernetes pods.
 
-[^ Go to TOC](#m07-table-of-contents)
+[^ Back to TOC](#m07-table-of-contents)
 
 ---
 
@@ -4854,21 +5261,23 @@ Before moving on, confirm you can answer these:
 
 4. What happens to the other containers in a pod when one container exits?
 
-[^ Go to TOC](#m07-table-of-contents)
+[^ Back to TOC](#m07-table-of-contents)
 
 ---
 
 ## Further Reading {#m07-further-reading}
 
 - `podman-pod(1)`: https://docs.podman.io/en/latest/markdown/podman-pod.1.html
-- `podman-generate-kube(1)`: https://docs.podman.io/en/latest/markdown/podman-generate-kube.1.html
+- `podman-kube-generate(1)`: https://docs.podman.io/en/latest/markdown/podman-kube-generate.1.html
 - Kubernetes Pods concept: https://kubernetes.io/docs/concepts/workloads/pods/
 - Sidecar containers (Kubernetes): https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
 - Quadlet pod units: https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html
 
-[^ Go to TOC](#m07-table-of-contents)
+[^ Back to TOC](#m07-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -4882,23 +5291,63 @@ Before moving on, confirm you can answer these:
 
 - [Learning Goals](#m08-learning-goals)
 - [Minimum Path (If You Are Short on Time)](#m08-minimum-path-if-you-are-short-on-time)
-- [1  Images, Layers, and the Build Mental Model](#m08-1-images-layers-and-the-build-mental-model)
-- [2  `podman build` Fundamentals](#m08-2-podman-build-fundamentals)
-- [3  Containerfile Instructions: The Practical Subset](#m08-3-containerfile-instructions-the-practical-subset)
-- [4  Lab A: Build a Tiny HTTP Image (Warm-Up)](#m08-4-lab-a-build-a-tiny-http-image-warm-up)
-- [5  Build Context Hygiene (The Most Common Image Leak)](#m08-5-build-context-hygiene-the-most-common-image-leak)
-- [6  Running as Non-Root (Image-Level Least Privilege)](#m08-6-running-as-non-root-image-level-least-privilege)
-- [7  Multi-Stage Builds (Small Images, Fast Builds)](#m08-7-multi-stage-builds-small-images-fast-builds)
-- [8  Caching: Make Rebuilds Fast](#m08-8-caching-make-rebuilds-fast)
-- [9  `ARG`, `ENV`, and Configuration](#m08-9-arg-env-and-configuration)
-- [10  Secrets and Private Dependencies (Build-Time)](#m08-10-secrets-and-private-dependencies-build-time)
-- [11  Labels, Metadata, and Image Introspection](#m08-11-labels-metadata-and-image-introspection)
-- [12  Tagging, Digests, and Promotion](#m08-12-tagging-digests-and-promotion)
-- [13  Pushing Images to a Registry](#m08-13-pushing-images-to-a-registry)
-- [14  Testing the Image You Built](#m08-14-testing-the-image-you-built)
-- [15  Troubleshooting Builds (Common Failures)](#m08-15-troubleshooting-builds-common-failures)
-- [16  Cleanup: Keep Your Machine Healthy](#m08-16-cleanup-keep-your-machine-healthy)
-- [17  Extended Lab: A Small "Real" Service Image](#m08-17-extended-lab-a-small-real-service-image)
+- [1 Images, Layers, and the Build Mental Model](#m08-1-images-layers-and-the-build-mental-model)
+- [2 `podman build` Fundamentals](#m08-2-podman-build-fundamentals)
+  - [2.1 Basic Build](#m08-21-basic-build)
+  - [2.2 Naming: Why `localhost/` Is Used in Labs](#m08-22-naming-why-localhost-is-used-in-labs)
+  - [2.3 What Builds What](#m08-23-what-builds-what)
+- [3 Containerfile Instructions: The Practical Subset](#m08-3-containerfile-instructions-the-practical-subset)
+  - [3.1 `COPY` vs `ADD`](#m08-31-copy-vs-add)
+  - [3.2 Shell Form vs Exec Form](#m08-32-shell-form-vs-exec-form)
+  - [3.3 `ENTRYPOINT` vs `CMD`](#m08-33-entrypoint-vs-cmd)
+  - [3.4 `EXPOSE` Does Not Publish Ports](#m08-34-expose-does-not-publish-ports)
+- [4 Lab A: Build a Tiny HTTP Image (Warm-Up)](#m08-4-lab-a-build-a-tiny-http-image-warm-up)
+- [5 Build Context Hygiene (The Most Common Image Leak)](#m08-5-build-context-hygiene-the-most-common-image-leak)
+  - [5.1 Use `.containerignore`](#m08-51-use-containerignore)
+  - [5.2 Prefer Explicit Copies](#m08-52-prefer-explicit-copies)
+- [6 Running as Non-Root (Image-Level Least Privilege)](#m08-6-running-as-non-root-image-level-least-privilege)
+  - [6.1 The Three Places You Usually Need Write Access](#m08-61-the-three-places-you-usually-need-write-access)
+  - [6.2 Pattern: Create a User and Own the App Directory](#m08-62-pattern-create-a-user-and-own-the-app-directory)
+  - [6.3 Lab B: Verify Non-Root Actually Works](#m08-63-lab-b-verify-non-root-actually-works)
+- [7 Multi-Stage Builds (Small Images, Fast Builds)](#m08-7-multi-stage-builds-small-images-fast-builds)
+  - [7.1 Lab C (Optional): Provided Go Multi-Stage Example](#m08-71-lab-c-optional-provided-go-multi-stage-example)
+  - [7.2 Pattern: Build Dependencies First, Copy Source Later](#m08-72-pattern-build-dependencies-first-copy-source-later)
+  - [7.3 Example Pattern: Bun App (Build + Runtime)](#m08-73-example-pattern-bun-app-build--runtime)
+  - [7.4 Example Pattern: Static Web Build (Build Stage + nginx)](#m08-74-example-pattern-static-web-build-build-stage--nginx)
+- [8 Caching: Make Rebuilds Fast](#m08-8-caching-make-rebuilds-fast)
+  - [8.1 Common Cache-Busters](#m08-81-common-cache-busters)
+  - [8.2 Linux Packages: One Layer, Clean Up](#m08-82-linux-packages-one-layer-clean-up)
+  - [8.3 Use Stage Targets for Faster Debugging](#m08-83-use-stage-targets-for-faster-debugging)
+- [9 `ARG`, `ENV`, and Configuration](#m08-9-arg-env-and-configuration)
+  - [9.1 `ARG` Is Build-Time](#m08-91-arg-is-build-time)
+  - [9.2 `ENV` Is Runtime Default](#m08-92-env-is-runtime-default)
+  - [9.3 Do Not Put Secrets in `ARG` or `ENV`](#m08-93-do-not-put-secrets-in-arg-or-env)
+- [10 Secrets and Private Dependencies (Build-Time)](#m08-10-secrets-and-private-dependencies-build-time)
+  - [10.1 Build Secrets (`--secret` + `RUN --mount=type=secret`)](#m08-101-build-secrets---secret--run---mounttypesecret)
+  - [10.2 Safe Fallback: Fetch in CI, Copy Artifacts](#m08-102-safe-fallback-fetch-in-ci-copy-artifacts)
+- [11 Labels, Metadata, and Image Introspection](#m08-11-labels-metadata-and-image-introspection)
+- [12 Tagging, Digests, and Promotion](#m08-12-tagging-digests-and-promotion)
+  - [12.1 Tags Are Mutable](#m08-121-tags-are-mutable)
+  - [12.2 Digests Are Immutable](#m08-122-digests-are-immutable)
+  - [12.3 A Simple Promotion Flow](#m08-123-a-simple-promotion-flow)
+- [13 Pushing Images to a Registry](#m08-13-pushing-images-to-a-registry)
+  - [13.1 Login](#m08-131-login)
+  - [13.2 Tag for the Registry Namespace](#m08-132-tag-for-the-registry-namespace)
+  - [13.3 Push](#m08-133-push)
+  - [13.4 Pull and Verify](#m08-134-pull-and-verify)
+- [14 Testing the Image You Built](#m08-14-testing-the-image-you-built)
+  - [14.1 Smoke Test](#m08-141-smoke-test)
+  - [14.2 Confirm Effective User](#m08-142-confirm-effective-user)
+  - [14.3 Healthcheck (If You Define One)](#m08-143-healthcheck-if-you-define-one)
+- [15 Troubleshooting Builds (Common Failures)](#m08-15-troubleshooting-builds-common-failures)
+  - [15.1 `COPY failed: file not found in build context`](#m08-151-copy-failed-file-not-found-in-build-context)
+  - [15.2 Permission Errors in `RUN` Steps](#m08-152-permission-errors-in-run-steps)
+  - [15.3 Container Starts Then Exits Immediately](#m08-153-container-starts-then-exits-immediately)
+  - [15.4 `exec format error`](#m08-154-exec-format-error)
+  - [15.5 Huge Images](#m08-155-huge-images)
+- [16 Cleanup: Keep Your Machine Healthy](#m08-16-cleanup-keep-your-machine-healthy)
+- [17 Extended Lab: A Small "Real" Service Image](#m08-17-extended-lab-a-small-real-service-image)
+  - [17.1 Create a Small App](#m08-171-create-a-small-app)
 - [Checkpoint](#m08-checkpoint)
 - [Quick Quiz](#m08-quick-quiz)
 - [Further Reading](#m08-further-reading)
@@ -4915,7 +5364,7 @@ The focus is Podman-first: `podman build`, `podman image`, `podman push`.
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## Learning Goals {#m08-learning-goals}
 
@@ -4929,7 +5378,7 @@ By the end of this module you will be able to:
 - Debug common build and runtime failures (missing files, permissions, wrong arch).
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## Minimum Path (If You Are Short on Time) {#m08-minimum-path-if-you-are-short-on-time}
 
@@ -4941,7 +5390,7 @@ By the end of this module you will be able to:
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## 1 Images, Layers, and the Build Mental Model {#m08-1-images-layers-and-the-build-mental-model}
 
@@ -4984,7 +5433,7 @@ Terminology:
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## 2 `podman build` Fundamentals {#m08-2-podman-build-fundamentals}
 
@@ -5029,7 +5478,7 @@ You do not need to become a Buildah expert, but this matters when you search for
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## 3 Containerfile Instructions: The Practical Subset {#m08-3-containerfile-instructions-the-practical-subset}
 
@@ -5095,13 +5544,13 @@ CMD ["/app/server"]
 Publishing is runtime:
 
 ```bash
-podman run -p 10120:8080 localhost/myapp:1  # run a container
+podman run -d -p 127.0.0.1:10120:8080 localhost/myapp:1  # publish container port 8080 on host port 10120
 ```
 
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## 4 Lab A: Build a Tiny HTTP Image (Warm-Up) {#m08-4-lab-a-build-a-tiny-http-image-warm-up}
 
@@ -5115,7 +5564,7 @@ cd ./image-lab  # change directory
 Create `index.html`:
 
 ```bash
-printf '%s\n' '<h1>Hello from Podman</h1>' > index.html  # print text without trailing newline
+printf '%s\n' '<h1>Hello from Podman</h1>' > index.html  # write one line, ending in a newline
 ```
 
 Create `Containerfile`:
@@ -5129,13 +5578,14 @@ Build and run:
 
 ```bash
 podman build -t localhost/hello-nginx:1 .  # build an image
-podman run --rm -p 10120:80 localhost/hello-nginx:1  # run a container
+podman run -d --rm --name hello-nginx -p 127.0.0.1:10120:80 localhost/hello-nginx:1  # -d: run in the background
 ```
 
-Verify in another terminal:
+Verify:
 
 ```bash
 curl -sS http://127.0.0.1:10120/  # verify HTTP endpoint
+podman stop hello-nginx  # stop it; --rm removes the container
 ```
 
 Inspect the image:
@@ -5156,7 +5606,7 @@ rm -rf ./image-lab                 # delete the lab directory
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## 5 Build Context Hygiene (The Most Common Image Leak) {#m08-5-build-context-hygiene-the-most-common-image-leak}
 
@@ -5225,7 +5675,7 @@ This prevents accidental inclusion and improves caching.
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## 6 Running as Non-Root (Image-Level Least Privilege) {#m08-6-running-as-non-root-image-level-least-privilege}
 
@@ -5251,7 +5701,7 @@ Best practice:
 ### 6.2 Pattern: Create a User and Own the App Directory {#m08-62-pattern-create-a-user-and-own-the-app-directory}
 
 ```Dockerfile
-FROM docker.io/library/alpine:3.20
+FROM docker.io/library/alpine:3.24
 
 RUN addgroup -S app && adduser -S -G app app \
  && mkdir -p /app && chown app:app /app
@@ -5273,7 +5723,7 @@ mkdir -p ./nonroot-lab  # create directory
 cd ./nonroot-lab  # change directory
 
 cat > Containerfile <<'EOF'
-FROM docker.io/library/alpine:3.20
+FROM docker.io/library/alpine:3.24
 
 RUN addgroup -S app && adduser -S -G app app \
  && mkdir -p /app && chown app:app /app
@@ -5295,7 +5745,7 @@ rm -rf ./nonroot-lab            # delete the lab directory
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## 7 Multi-Stage Builds (Small Images, Fast Builds) {#m08-7-multi-stage-builds-small-images-fast-builds}
 
@@ -5313,7 +5763,7 @@ Key properties:
 ```mermaid
 flowchart LR
     subgraph "Stage 1: build"
-        B1["FROM golang:1.22 AS build"]
+        B1["FROM golang:1.27-alpine AS build"]
         B2["COPY source code"]
         B3["RUN go build -o /app/server"]
     end
@@ -5343,8 +5793,9 @@ Build and run:
 
 ```bash
 podman build -t localhost/hello-go:1 examples/build/hello-go  # build an image
-podman run --rm -p 10125:8080 localhost/hello-go:1  # run a container
-curl -sS http://127.0.0.1:10125/  # verify HTTP endpoint
+podman run -d --rm --name hello-go -p 127.0.0.1:10125:8080 localhost/hello-go:1  # -d: run in the background so curl can run
+curl -sS http://127.0.0.1:10125/  # prints: hello from a multi-stage build
+podman stop hello-go  # stop it; --rm removes the container
 ```
 
 Inspect size:
@@ -5425,7 +5876,7 @@ This keeps Node and build tools out of the runtime image.
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## 8 Caching: Make Rebuilds Fast {#m08-8-caching-make-rebuilds-fast}
 
@@ -5471,7 +5922,7 @@ podman run --rm -it localhost/myapp:build sh  # run a container
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## 9 `ARG`, `ENV`, and Configuration {#m08-9-arg-env-and-configuration}
 
@@ -5524,7 +5975,7 @@ Use runtime secrets (Module 4) or build-time secret mechanisms (next section).
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## 10 Secrets and Private Dependencies (Build-Time) {#m08-10-secrets-and-private-dependencies-build-time}
 
@@ -5534,19 +5985,36 @@ Rules you can rely on:
 - never commit secrets into the build context
 - prefer fetching private dependencies outside the build and copying only artifacts
 
-### 10.1 If Your Podman Supports Build Secrets {#m08-101-if-your-podman-supports-build-secrets}
+### 10.1 Build Secrets (`--secret` + `RUN --mount=type=secret`) {#m08-101-build-secrets---secret--run---mounttypesecret}
 
-Some Podman/Buildah versions support `podman build --secret ...`.
+Podman supports build secrets (Podman 4.x and later, including 5.x and 6.x). You pass the secret to `podman build`, and a single `RUN` step mounts it as a file. The file exists only while that `RUN` runs; it is not written to any layer and does not show in `podman history`.
 
-Example shape (do not assume your version supports it):
+Build command:
 
 ```bash
 podman build --secret id=npmrc,src=$HOME/.npmrc -t localhost/private-build:1 .  # build an image
 ```
 
-In a Containerfile, the secret is mounted at build time (not copied into layers).
+Containerfile:
 
-If your version does not support it, use the safe fallback below.
+```Dockerfile
+FROM docker.io/library/node:22-alpine AS build
+WORKDIR /src
+COPY package.json package-lock.json ./
+# The secret is mounted read-only at /root/.npmrc for this RUN only:
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc npm ci
+COPY . ./
+RUN npm run build
+```
+
+Rules:
+
+- The `id` in `--secret id=...` must match the `id` in `--mount=type=secret,id=...`.
+- Without `target=`, the file appears at `/run/secrets/<id>`.
+- Use the secret only in a build stage you do not ship, as in the multi-stage example, when the tool might copy it into its output.
+- Never `ARG` or `ENV` a secret: both are stored in the image config and in `podman history`.
+
+Checked on Podman 6.1.4: the secret file is readable in the `RUN` that mounts it, and absent in the next `RUN` and in the final image.
 
 ### 10.2 Safe Fallback: Fetch in CI, Copy Artifacts {#m08-102-safe-fallback-fetch-in-ci-copy-artifacts}
 
@@ -5562,7 +6030,7 @@ This keeps secrets entirely out of the image build process.
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## 11 Labels, Metadata, and Image Introspection {#m08-11-labels-metadata-and-image-introspection}
 
@@ -5594,7 +6062,7 @@ podman image inspect localhost/myapp:1 --format '{{json .Labels}}'  # inspect im
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## 12 Tagging, Digests, and Promotion {#m08-12-tagging-digests-and-promotion}
 
@@ -5635,7 +6103,7 @@ podman tag localhost/myapp:git-abc123 localhost/myapp:prod  # add another tag/na
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## 13 Pushing Images to a Registry {#m08-13-pushing-images-to-a-registry}
 
@@ -5672,7 +6140,7 @@ Production habit:
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## 14 Testing the Image You Built {#m08-14-testing-the-image-you-built}
 
@@ -5689,7 +6157,9 @@ Minimum checks:
 ### 14.1 Smoke Test {#m08-141-smoke-test}
 
 ```bash
-podman run --rm -p 10120:8080 localhost/myapp:1  # run a container
+podman run -d --rm --name myapp-smoke -p 127.0.0.1:10120:8080 localhost/myapp:1  # run in the background
+curl -fsS http://127.0.0.1:10120/ >/dev/null && echo up  # does it answer?
+podman stop myapp-smoke  # stop it; --rm removes the container
 ```
 
 ### 14.2 Confirm Effective User {#m08-142-confirm-effective-user}
@@ -5721,7 +6191,7 @@ podman rm -f hc  # stop and remove the container
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## 15 Troubleshooting Builds (Common Failures) {#m08-15-troubleshooting-builds-common-failures}
 
@@ -5816,7 +6286,7 @@ podman image history localhost/myapp:1  # show image layer history
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## 16 Cleanup: Keep Your Machine Healthy {#m08-16-cleanup-keep-your-machine-healthy}
 
@@ -5828,22 +6298,29 @@ Useful commands:
 podman images  # list images
 podman ps -a  # list containers
 
-podman image prune        # remove unused images (frees disk)
+podman image prune        # remove dangling images (add -a for every unused image)
 podman container prune    # remove stopped containers
-podman system prune       # remove unused objects (be careful)
+podman system prune       # stopped containers, unused networks, dangling images
 
-# builder-specific cache (if supported)
-podman builder prune      # remove build cache (if supported)
+# build leftovers
+podman system prune --build       # also remove leftover build containers
+podman image prune --build-cache  # remove the persistent cache from RUN --mount=type=cache
 ```
+
+`podman builder prune` is only an alias of `podman image prune`; it does not clear a separate builder cache.
 
 Be careful:
 
-- `podman system prune` can delete data you care about if you store it in unnamed volumes.
+- `podman system prune --volumes` also removes volumes. With `--volumes`, data you keep in unused volumes is gone.
+
+> **Changed in Podman 6:** `podman volume prune` removes only unused **anonymous** volumes by default; `podman volume prune --all` removes unused named volumes too. Don't add `-a` to `system prune` for that: there it means "also remove all unused images". Treat `system prune --volumes` as removing unused volumes, named ones included. See [Appendix 95](95-podman-6-changes.md).
+
+> **Podman 5.x:** `podman volume prune` removes every unused volume, named or anonymous.
 
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## 17 Extended Lab: A Small "Real" Service Image {#m08-17-extended-lab-a-small-real-service-image}
 
@@ -5920,13 +6397,14 @@ Build and run:
 
 ```bash
 podman build -t localhost/svc-lab:1 .  # build an image
-podman run --rm -p 10125:8080 localhost/svc-lab:1  # run a container
+podman run -d --rm --name svc-lab -p 127.0.0.1:10125:8080 localhost/svc-lab:1  # -d: run in the background so curl can run
 ```
 
 Verify:
 
 ```bash
 curl -sS http://127.0.0.1:10125/  # verify HTTP endpoint
+podman stop svc-lab  # stop it; --rm removes the container
 ```
 
 Cleanup:
@@ -5940,7 +6418,7 @@ rm -rf ./svc-lab               # delete the lab directory
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## Checkpoint {#m08-checkpoint}
 
@@ -5953,7 +6431,7 @@ rm -rf ./svc-lab               # delete the lab directory
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## Quick Quiz {#m08-quick-quiz}
 
@@ -5970,7 +6448,7 @@ rm -rf ./svc-lab               # delete the lab directory
 ---
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
 ## Further Reading {#m08-further-reading}
 
@@ -5980,9 +6458,11 @@ rm -rf ./svc-lab               # delete the lab directory
 - OCI image spec labels: https://github.com/opencontainers/image-spec/blob/main/annotations.md
 
 
-[^ Go to TOC](#m08-table-of-contents)
+[^ Back to TOC](#m08-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -5999,7 +6479,7 @@ rm -rf ./svc-lab               # delete the lab directory
 - [Three Patterns Compared](#m09-three-patterns-compared)
 - [Pattern 1: User-Defined Network + Separate Containers](#m09-pattern-1-user-defined-network--separate-containers)
 - [Pattern 2: Pod (Shared localhost)](#m09-pattern-2-pod-shared-localhost)
-- [Pattern 3: podman play kube](#m09-pattern-3-podman-play-kube)
+- [Pattern 3: podman kube play](#m09-pattern-3-podman-kube-play)
 - [Lab: A Two-Service Stack (MariaDB + Adminer)](#m09-lab-a-two-service-stack-mariadb--adminer)
 - [Make It Repeatable (Script)](#m09-make-it-repeatable-script)
 - [Idempotency — What It Means and Why It Matters](#m09-idempotency--what-it-means-and-why-it-matters)
@@ -6012,7 +6492,7 @@ rm -rf ./svc-lab               # delete the lab directory
 This module teaches patterns for running a small stack without jumping straight to a full orchestrator.
 
 
-[^ Go to TOC](#m09-table-of-contents)
+[^ Back to TOC](#m09-table-of-contents)
 
 ## Learning Goals {#m09-learning-goals}
 
@@ -6023,7 +6503,7 @@ This module teaches patterns for running a small stack without jumping straight 
 - Know the tradeoffs of compose-style tooling vs Quadlet.
 
 
-[^ Go to TOC](#m09-table-of-contents)
+[^ Back to TOC](#m09-table-of-contents)
 
 ## The Multi-Service Problem {#m09-the-multi-service-problem}
 
@@ -6053,7 +6533,7 @@ graph LR
 Key insight: **containers on the same user-defined network can reach each other by name**. `stack-web` connects to MariaDB via `stack-db:3306` — the container name resolves automatically via Podman's embedded DNS.
 
 
-[^ Go to TOC](#m09-table-of-contents)
+[^ Back to TOC](#m09-table-of-contents)
 
 ## Three Patterns Compared {#m09-three-patterns-compared}
 
@@ -6061,19 +6541,19 @@ Key insight: **containers on the same user-defined network can reach each other 
 |---|---|---|---|
 | User-defined network + separate containers | DNS by container name | Default for small stacks | Good |
 | Pod (shared localhost) | `127.0.0.1` | Sidecar patterns, tight coupling | Shared network namespace |
-| `podman play kube` (Kube YAML) | DNS by container/pod name | Teams that prefer YAML config | Good |
+| `podman kube play` (Kube YAML) | DNS by container/pod name | Teams that prefer YAML config | Good |
 
 ```mermaid
 flowchart TD
     A{"Which multi-service<br/>pattern?"}
     A -->|"Independent lifecycles<br/>Separate DNS names"| B["User-defined network<br/>+ separate containers"]
     A -->|"Sidecar needs localhost<br/>or shared /proc"| C["Pod (shared namespace)"]
-    A -->|"Team prefers Kubernetes YAML<br/>or testing k8s manifests"| D["podman play kube"]
+    A -->|"Team prefers Kubernetes YAML<br/>or testing k8s manifests"| D["podman kube play"]
     A -->|"Team already uses compose"| E["podman-compose<br/>(wrapper over primitives)"]
 ```
 
 
-[^ Go to TOC](#m09-table-of-contents)
+[^ Back to TOC](#m09-table-of-contents)
 
 ## Pattern 1: User-Defined Network + Separate Containers {#m09-pattern-1-user-defined-network--separate-containers}
 
@@ -6088,7 +6568,7 @@ Create network and connect containers:
 ```bash
 podman network create stacknet                     # create isolated bridge network
 podman run -d --name db --network stacknet mydb    # DB on stacknet, no published port
-podman run -d --name app --network stacknet -p 10120:8080 myapp  # app on stacknet, port published
+podman run -d --name app --network stacknet -p 127.0.0.1:10120:8080 myapp  # app on stacknet, port published
 ```
 
 Inside `app`, the DB is reachable at `db:5432` (or whatever port the DB listens on). No IP addresses needed.
@@ -6098,7 +6578,7 @@ podman network inspect stacknet  # show containers attached and their IPs
 ```
 
 
-[^ Go to TOC](#m09-table-of-contents)
+[^ Back to TOC](#m09-table-of-contents)
 
 ## Pattern 2: Pod (Shared localhost) {#m09-pattern-2-pod-shared-localhost}
 
@@ -6114,7 +6594,7 @@ When NOT to use a pod:
 - Containers need strong network isolation from each other.
 
 ```bash
-podman pod create --name mypod -p 10120:8080     # create pod, publish port via infra container
+podman pod create --name mypod -p 127.0.0.1:10120:8080     # create pod, publish port via infra container
 podman run -d --pod mypod --name app myapp       # app joins pod's network namespace
 podman run -d --pod mypod --name sidecar mysidecar  # sidecar also on 127.0.0.1
 ```
@@ -6122,25 +6602,25 @@ podman run -d --pod mypod --name sidecar mysidecar  # sidecar also on 127.0.0.1
 See Module 7 (Pods) for a deep-dive on the infra container and sidecar patterns.
 
 
-[^ Go to TOC](#m09-table-of-contents)
+[^ Back to TOC](#m09-table-of-contents)
 
-## Pattern 3: podman play kube {#m09-pattern-3-podman-play-kube}
+## Pattern 3: podman kube play {#m09-pattern-3-podman-kube-play}
 
-`podman play kube` applies a Kubernetes-flavoured YAML file to create containers, pods, volumes, and secrets. It is useful when:
+`podman kube play` (older spelling, still accepted: `podman play kube`) applies a Kubernetes-flavoured YAML file to create containers, pods, volumes, and secrets. It is useful when:
 
 - Your team wants to maintain infrastructure as YAML (GitOps-friendly).
 - You are building something that will eventually run in Kubernetes.
 - You want to test Kubernetes manifests locally without a cluster.
 
 ```bash
-podman play kube stack.yaml   # create resources from Kubernetes YAML
+podman kube play stack.yaml   # create resources from Kubernetes YAML
 podman kube down stack.yaml  # tear down resources; same idea as Module 10
 ```
 
-See Module 10 (play kube) for the full lab.
+See Module 10 (`kube play`) for the full lab.
 
 
-[^ Go to TOC](#m09-table-of-contents)
+[^ Back to TOC](#m09-table-of-contents)
 
 ## Lab: A Two-Service Stack (MariaDB + Adminer) {#m09-lab-a-two-service-stack-mariadb--adminer}
 
@@ -6150,8 +6630,8 @@ See Module 10 (play kube) for the full lab.
 
 | Container | Image | Role | Ports |
 |---|---|---|---|
-| `stack-db` | `docker.io/library/mariadb:11` | Database (private) | None published |
-| `stack-web` | `docker.io/library/adminer:4` | Web UI (public) | 10126:8080 |
+| `stack-db` | `docker.io/library/mariadb:11.8` | Database (private) | None published |
+| `stack-web` | `docker.io/library/adminer:5` | Web UI (host only) | 127.0.0.1:10126:8080 |
 
 **Step 1: Create infrastructure objects:**
 
@@ -6177,7 +6657,7 @@ podman run -d \
   -v dbdata:/var/lib/mysql \
   --secret stack_mariadb_root_password \
   -e MARIADB_ROOT_PASSWORD_FILE="/run/secrets/stack_mariadb_root_password" \
-  docker.io/library/mariadb:11  # start MariaDB with persistent storage, secret password
+  docker.io/library/mariadb:11.8  # start MariaDB with persistent storage, secret password
 ```
 
 Note: `MARIADB_ROOT_PASSWORD_FILE` tells MariaDB to read its password from a file — this is the correct pattern for secret-as-file.
@@ -6188,9 +6668,9 @@ Note: `MARIADB_ROOT_PASSWORD_FILE` tells MariaDB to read its password from a fil
 podman run -d \
   --name stack-web \
   --network stacknet \
-  -p 10126:8080 \
+  -p 127.0.0.1:10126:8080 \
   -e ADMINER_DEFAULT_SERVER="stack-db" \
-  docker.io/library/adminer:4  # start Adminer, pointing at stack-db by name
+  docker.io/library/adminer:5  # start Adminer, pointing at stack-db by name
 ```
 
 **Step 5: Verify both containers are running:**
@@ -6209,7 +6689,7 @@ podman network inspect stacknet  # show network details: both containers should 
 
 ```bash
 podman port stack-db  # should print nothing — no published ports
-podman port stack-web  # should print: 8080/tcp -> 0.0.0.0:10126
+podman port stack-web  # should print: 8080/tcp -> 127.0.0.1:10126
 ```
 
 **Step 8: Verify service discovery (the DB name resolves on stacknet):**
@@ -6238,7 +6718,7 @@ podman secret rm stack_mariadb_root_password       # remove secret
 ```
 
 
-[^ Go to TOC](#m09-table-of-contents)
+[^ Back to TOC](#m09-table-of-contents)
 
 ## Make It Repeatable (Script) {#m09-make-it-repeatable-script}
 
@@ -6277,7 +6757,7 @@ printf '%s' "$p" | podman secret create "$SECRET_NAME" -
 This is a **learning tool**, not a production deploy mechanism. For production, use Quadlet units (Module 11).
 
 
-[^ Go to TOC](#m09-table-of-contents)
+[^ Back to TOC](#m09-table-of-contents)
 
 ## Idempotency — What It Means and Why It Matters {#m09-idempotency--what-it-means-and-why-it-matters}
 
@@ -6314,7 +6794,7 @@ The key primitives:
 - `podman container exists $NAME` — returns 0 if container exists
 
 
-[^ Go to TOC](#m09-table-of-contents)
+[^ Back to TOC](#m09-table-of-contents)
 
 ## From Script to Quadlet {#m09-from-script-to-quadlet}
 
@@ -6338,7 +6818,7 @@ Benefits of Quadlet over the script:
 See Module 11 for the Quadlet labs.
 
 
-[^ Go to TOC](#m09-table-of-contents)
+[^ Back to TOC](#m09-table-of-contents)
 
 ## Compose-ish Tooling (Context) {#m09-compose-ish-tooling-context}
 
@@ -6358,7 +6838,7 @@ graph LR
 ```
 
 
-[^ Go to TOC](#m09-table-of-contents)
+[^ Back to TOC](#m09-table-of-contents)
 
 ## Checkpoint {#m09-checkpoint}
 
@@ -6370,7 +6850,7 @@ graph LR
 - You can explain the path from a stack script to Quadlet for production.
 
 
-[^ Go to TOC](#m09-table-of-contents)
+[^ Back to TOC](#m09-table-of-contents)
 
 ## Quick Quiz {#m09-quick-quiz}
 
@@ -6387,24 +6867,26 @@ graph LR
 6) What is one concrete reason to prefer Quadlet over a stack script for a server deployment?
 
 
-[^ Go to TOC](#m09-table-of-contents)
+[^ Back to TOC](#m09-table-of-contents)
 
 ## Further Reading {#m09-further-reading}
 
 - `podman-network(1)`: https://docs.podman.io/en/latest/markdown/podman-network.1.html
 - `podman-pod(1)`: https://docs.podman.io/en/latest/markdown/podman-pod.1.html
-- `podman-play-kube(1)`: https://docs.podman.io/en/latest/markdown/podman-play-kube.1.html
+- `podman-kube-play(1)`: https://docs.podman.io/en/latest/markdown/podman-kube-play.1.html
 - Compose Specification (for mapping concepts): https://compose-spec.io/
 - Module 11: Production Baseline (Quadlet) — systemd-managed multi-service stacks
 
 
-[^ Go to TOC](#m09-table-of-contents)
+[^ Back to TOC](#m09-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
-# Module 10: `podman play kube` {#m10-module-10-podman-play-kube}
+# Module 10: `podman kube play` {#m10-module-10-podman-kube-play}
 [![CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey)](../LICENSE.md)
 [![RHEL 10](https://img.shields.io/badge/platform-RHEL%2010-red)](https://access.redhat.com/products/red-hat-enterprise-linux)
 [![Podman](https://img.shields.io/badge/Podman-rootless-purple)](https://podman.io)
@@ -6413,7 +6895,7 @@ graph LR
 ## Table of Contents {#m10-table-of-contents}
 
 - [Learning Goals](#m10-learning-goals)
-- [What Is `podman play kube`?](#m10-what-is-podman-play-kube)
+- [What Is `podman kube play`?](#m10-what-is-podman-kube-play)
 - [What YAML Resources Are Supported?](#m10-what-yaml-resources-are-supported)
 - [The YAML-to-Podman Mapping](#m10-the-yaml-to-podman-mapping)
 - [Lab: Run a Pod from YAML](#m10-lab-run-a-pod-from-yaml)
@@ -6429,9 +6911,11 @@ graph LR
 
 ---
 
-`podman play kube` lets you run a subset of Kubernetes YAML locally — without a Kubernetes cluster. It is the bridge between Podman primitives and the Kubernetes resource model.
+`podman kube play` lets you run a subset of Kubernetes YAML locally — without a Kubernetes cluster. It is the bridge between Podman primitives and the Kubernetes resource model.
 
-[^ Go to TOC](#m10-table-of-contents)
+The command used to be spelled `podman play kube`, and its reverse `podman generate kube`. Both old spellings still work in Podman 6.1 as aliases, but the documentation and this course use `podman kube play`, `podman kube generate` and `podman kube down`.
+
+[^ Back to TOC](#m10-table-of-contents)
 
 ---
 
@@ -6439,7 +6923,7 @@ graph LR
 
 By the end of this module you will be able to:
 
-- Explain what `podman play kube` does and what it cannot do.
+- Explain what `podman kube play` does and what it cannot do.
 - Run a Pod from Kubernetes YAML locally.
 - Understand the mapping between YAML fields and Podman objects.
 - Generate YAML from an existing Podman pod.
@@ -6447,16 +6931,16 @@ By the end of this module you will be able to:
 - Explain why base64 in YAML `Secret` objects is not encryption.
 - Tear down YAML-created resources cleanly.
 
-[^ Go to TOC](#m10-table-of-contents)
+[^ Back to TOC](#m10-table-of-contents)
 
 ---
 
-## What Is `podman play kube`? {#m10-what-is-podman-play-kube}
+## What Is `podman kube play`? {#m10-what-is-podman-kube-play}
 
-`podman play kube` reads a Kubernetes YAML file and creates the corresponding Podman objects:
+`podman kube play` reads a Kubernetes YAML file and creates the corresponding Podman objects:
 
 - A `Pod` YAML spec -> a Podman pod with its containers.
-- A `Deployment` YAML spec -> multiple Podman pods (limited support).
+- A `Deployment` YAML spec -> **one** Podman pod named `<deployment>-pod`, built from the pod template. With `replicas` above 1, Podman prints `Limiting replica count to 1, more than one replica is not supported by Podman`. There is no Deployment controller.
 - A `PersistentVolumeClaim` YAML spec -> a Podman named volume.
 - A `ConfigMap` YAML spec -> environment variables or mounted files.
 - A `Secret` YAML spec -> mounted files (with important caveats — see below).
@@ -6464,12 +6948,12 @@ By the end of this module you will be able to:
 ```mermaid
 sequenceDiagram
     participant U as "User"
-    participant P as "podman play kube"
+    participant P as "podman kube play"
     participant Y as "webpod.yaml"
     participant PO as "Podman Pod"
     participant C as "Container(s)"
 
-    U->>P: "podman play kube webpod.yaml"
+    U->>P: "podman kube play webpod.yaml"
     P->>Y: "Parse YAML"
     Y-->>P: "Pod spec + containers"
     P->>PO: "podman pod create<br/>with published ports"
@@ -6484,18 +6968,18 @@ sequenceDiagram
 
 The key value proposition: **YAML is a repeatable, reviewable definition**. You can commit it to git, share it with your team, and re-run it identically on any machine with Podman — no `docker-compose.yml` required.
 
-[^ Go to TOC](#m10-table-of-contents)
+[^ Back to TOC](#m10-table-of-contents)
 
 ---
 
 ## What YAML Resources Are Supported? {#m10-what-yaml-resources-are-supported}
 
-Podman's `play kube` supports a practical subset of the Kubernetes API, not the full API surface.
+Podman's `kube play` supports a practical subset of the Kubernetes API, not the full API surface.
 
 | Resource kind | Support level | Notes |
 |---|---|---|
 | `Pod` | Full | The primary use case |
-| `Deployment` | Partial | Creates pods but no rolling update controller |
+| `Deployment` | Partial | Creates one pod from the template (`replicas` above 1 is reduced to 1); no rolling update controller |
 | `PersistentVolumeClaim` | Yes | Creates a named volume |
 | `ConfigMap` | Yes | Env vars or mounted files |
 | `Secret` | Yes (with caveats) | See secrets section below |
@@ -6505,22 +6989,23 @@ Podman's `play kube` supports a practical subset of the Kubernetes API, not the 
 | `Job` | Created once | No Job controller; the container runs and exits |
 | `DaemonSet` | Created once | No per-node controller; one pod, not one per node |
 
-> **Rule of thumb:** Use `play kube` for `Pod` specs. Anything more complex — use Quadlet (Module 11) or your CI/CD tooling.
+> **Rule of thumb:** Use `kube play` for `Pod` specs. Anything more complex — use Quadlet (Module 11) or your CI/CD tooling.
 
-[^ Go to TOC](#m10-table-of-contents)
+[^ Back to TOC](#m10-table-of-contents)
 
 ---
 
 ## The YAML-to-Podman Mapping {#m10-the-yaml-to-podman-mapping}
 
-Understanding the mapping prevents surprises when you inspect resources after `play kube`.
+Understanding the mapping prevents surprises when you inspect resources after `kube play`.
 
 | Kubernetes YAML field | Maps to Podman |
 |---|---|
 | `metadata.name` of Pod | Pod name and container name prefix |
 | `spec.containers[].image` | Image used for `podman run` |
 | `spec.containers[].ports[].containerPort` | Not published automatically (use `hostPort`) |
-| `spec.containers[].ports[].hostPort` | Published port (`-p hostPort:containerPort`) |
+| `spec.containers[].ports[].hostPort` (+ optional `hostIP`) | Published port (`-p hostIP:hostPort:containerPort`). The course YAML sets `hostIP: 127.0.0.1`. Podman 6.1 rejects a YAML that uses the same `hostPort` twice |
+| `spec.containers[].livenessProbe` | Podman healthcheck (`--health-cmd`) |
 | `spec.volumes[].name` + `persistentVolumeClaim` | Named volume |
 | `spec.volumes[].name` + `configMap` | ConfigMap data mounted as files |
 | `spec.containers[].env` | Environment variables |
@@ -6529,7 +7014,7 @@ Understanding the mapping prevents surprises when you inspect resources after `p
 | `spec.containers[].securityContext.runAsUser` | `--user` |
 | `spec.containers[].securityContext.readOnlyRootFilesystem` | `--read-only` |
 
-[^ Go to TOC](#m10-table-of-contents)
+[^ Back to TOC](#m10-table-of-contents)
 
 ---
 
@@ -6550,16 +7035,19 @@ Take a moment to understand the structure: the pod name, container name, image, 
 **Step 2 — Apply the YAML**
 
 ```bash
-podman play kube examples/kube/webpod.yaml  # create resources from YAML
+podman kube play examples/kube/webpod.yaml  # create resources from YAML
 ```
 
-You will see output like:
-```
+You will see the IDs of what was created, not the names:
+
+```text
 Pod:
-webpod
+43a7ee6451f8e33c5e337f4ac655e5e154cd7564f5a90df4c90a4a3ecab9f44b
 Container:
-webpod-nginx
+6ed9134a7408e5e71b93d2ea9d478710063dd196dd0bd39a196f8917ee822e5f
 ```
+
+Your IDs will differ. Unless the YAML names a network, `kube play` attaches the pod to a bridge network called `podman-default-kube-network`, which Podman creates on first use.
 
 **Step 3 — Inspect the created resources**
 
@@ -6574,15 +7062,17 @@ Notice that the resources are named based on the YAML `metadata.name` field.
 **Step 4 — Verify the service**
 
 ```bash
-# Get the published port from the pod
-podman port webpod-infra  # published ports are on the infra container
+# Published ports belong to the pod's infra container; every member shows them
+podman ps --pod --filter pod=webpod --format '{{.Names}}  {{.Ports}}'
+podman port webpod-nginx  # 80/tcp -> 127.0.0.1:10120
 ```
 
-Then test it:
+The infra container is named after the pod ID (for example `43a7ee6451f8-infra`), not `webpod-infra`, so look it up with `podman pod inspect webpod --format '{{.InfraContainerID}}'` if you need it.
+
+Then test it from the host:
 
 ```bash
-podman run --rm docker.io/library/alpine:latest sh -lc "wget -qO- http://host.containers.internal:10120/ | head -5" 2>/dev/null || \
-  echo "Try: curl http://127.0.0.1:10120/ from the host"
+curl -sS http://127.0.0.1:10120/ | head -5  # nginx welcome page
 ```
 
 **Step 5 — Tear down cleanly**
@@ -6598,15 +7088,15 @@ podman pod ps  # should be empty (or not show webpod)
 podman ps -a --pod  # verify containers are gone
 ```
 
-> **Important:** Always use `podman kube down <yaml>` to tear down resources created by `play kube`. It reads the YAML to determine what to remove and handles cleanup in the correct order. Using `podman pod rm` directly works too, but you risk missing volumes or other resources.
+> **Important:** Always use `podman kube down <yaml>` to tear down resources created by `kube play`. It reads the YAML to determine what to remove and handles cleanup in the correct order. Using `podman pod rm` directly works too, but you risk missing volumes or other resources.
 
-[^ Go to TOC](#m10-table-of-contents)
+[^ Back to TOC](#m10-table-of-contents)
 
 ---
 
 ## Examining the Generated Resources {#m10-examining-the-generated-resources}
 
-After `play kube`, you can inspect every generated object:
+After `kube play`, you can inspect every generated object:
 
 ```bash
 # Inspect the pod
@@ -6622,22 +7112,24 @@ podman logs webpod-nginx  # container logs
 podman events --filter pod=webpod  # events for this pod
 ```
 
-[^ Go to TOC](#m10-table-of-contents)
+[^ Back to TOC](#m10-table-of-contents)
 
 ---
 
 ## Generating YAML from Existing Containers {#m10-generating-yaml-from-existing-containers}
 
-`podman generate kube` does the reverse: it takes a running pod and produces Kubernetes YAML.
+`podman kube generate` (old spelling: `podman generate kube`) does the reverse: it takes a pod or container and produces Kubernetes YAML.
 
 ```bash
 # Create a pod manually
-podman pod create --name demo-pod -p 10127:80  # create a pod to export
-podman run -d --pod demo-pod --name demo-nginx docker.io/library/nginx:stable  # add nginx
+podman pod create --name demo-pod -p 127.0.0.1:10127:80  # create a pod to export
+podman run -d --pod demo-pod --name demo-nginx \
+  --health-cmd "bash -c 'echo > /dev/tcp/127.0.0.1/80'" --health-interval 30s \
+  docker.io/library/nginx:stable  # add nginx with a healthcheck
 
 # Export it to YAML
-podman generate kube demo-pod  # generate Kubernetes YAML from the pod
-podman generate kube demo-pod > demo-pod.yaml  # save it to a file
+podman kube generate demo-pod  # generate Kubernetes YAML from the pod
+podman kube generate demo-pod > demo-pod.yaml  # save it to a file
 
 # Inspect the generated YAML
 cat demo-pod.yaml  # read the generated spec
@@ -6652,22 +7144,27 @@ This workflow is useful for:
 - Providing a starting point for Kubernetes manifests.
 - Documenting your stack in a structured format.
 
+> **Changed in Podman 6:** since 6.1, `podman kube generate` writes a container healthcheck as a `livenessProbe` (an `exec` probe with the same command and interval), so a generated YAML keeps the healthcheck when you `kube play` it again. 6.1 also makes `kube play` refuse a YAML in which two containers ask for the same `hostPort`, instead of failing later at start. See [Appendix 95](95-podman-6-changes.md).
+
+> **Podman 5.x:** `kube generate` drops the healthcheck; add the `livenessProbe` to the YAML by hand.
+
 > **Note:** The generated YAML may need some cleanup before using in Kubernetes — generated specs often include Podman-specific annotations or fields that Kubernetes ignores or rejects.
 
-[^ Go to TOC](#m10-table-of-contents)
+[^ Back to TOC](#m10-table-of-contents)
 
 ---
 
 ## Production Note: Quadlet `.kube` Units {#m10-production-note-quadlet-kube-units}
 
-For production use on RHEL/Fedora, combine `play kube` with Quadlet using a `.kube` unit. This gives you systemd lifecycle management (auto-restart, boot start, journald logs) over a YAML-defined pod.
+For production use on RHEL/Fedora, combine `kube play` with Quadlet using a `.kube` unit. This gives you systemd lifecycle management (auto-restart, boot start, journald logs) over a YAML-defined pod.
 
 **Example `.kube` unit:**
 
 ```ini
-# ~/.config/containers/systemd/webpod.kube
+# examples/quadlet/webpod.kube
 [Kube]
-Yaml=webpod.yaml
+# Relative paths are resolved from the directory of the .kube file:
+Yaml=./webpod.yaml
 
 [Service]
 Restart=always
@@ -6679,31 +7176,41 @@ WantedBy=default.target
 Install and start:
 
 ```bash
-mkdir -p ~/.config/containers/systemd  # create Quadlet directory
-cp examples/quadlet/webpod.kube ~/.config/containers/systemd/  # install the kube unit
-cp examples/quadlet/webpod.yaml ~/.config/containers/systemd/  # install the YAML spec
-systemctl --user daemon-reload  # regenerate units from Quadlet files
+# Install the unit and its YAML together as one application named "webpod".
+# Podman copies both to ~/.config/containers/systemd/webpod/ and runs daemon-reload.
+podman quadlet install --application webpod \
+  examples/quadlet/webpod.kube examples/quadlet/webpod.yaml
+podman quadlet list  # webpod.kube -> webpod.service, APPLICATION webpod
 systemctl --user start webpod.service  # start the YAML-defined pod
 systemctl --user status webpod.service  # show status
 ```
+
+> **Podman 5.x:** on 5.6–5.8, `podman quadlet install` also works. On 5.5 and older, copy both files by hand: `mkdir -p ~/.config/containers/systemd && cp examples/quadlet/webpod.kube examples/quadlet/webpod.yaml ~/.config/containers/systemd/ && systemctl --user daemon-reload`.
+
+> **Changed in Podman 6:** a non-Quadlet file such as `webpod.yaml` is only accepted as part of an application. `podman quadlet install examples/quadlet/webpod.kube examples/quadlet/webpod.yaml` without `--application` installs the `.kube` file and fails on the YAML with `unsupported quadlet extension (".yaml")`. See [Appendix 95](95-podman-6-changes.md).
 
 > **Note:** `examples/quadlet/webpod.yaml` publishes on host port **10124**, not 10120 like `examples/kube/webpod.yaml` from the earlier lab — intentionally, so you can run both versions side by side without a port conflict.
 
 Verify:
 
 ```bash
-podman port webpod-infra 2>/dev/null || podman pod ps  # confirm pod is running
+podman pod ps --filter name=webpod  # confirm pod is running
+curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:10124/  # expect 200
 ```
 
-Stop and clean up:
+Stop and clean up. Stopping alone is not enough: the unit has `WantedBy=default.target`, so it starts again at your next login or boot until you remove it.
 
 ```bash
-systemctl --user stop webpod.service  # stop the service
+systemctl --user stop webpod.service      # stop the service (kube down runs on stop)
+podman quadlet rm --recursive webpod      # remove webpod.kube and webpod.yaml + daemon-reload
+podman quadlet list                       # webpod is gone
 ```
+
+Manual alternative: `rm -rf ~/.config/containers/systemd/webpod ~/.config/containers/systemd/webpod.kube ~/.config/containers/systemd/webpod.yaml && systemctl --user daemon-reload`.
 
 > **When to use this:** If you want the YAML definition workflow but need systemd reliability and reboot persistence. See Module 11 for full Quadlet details.
 
-[^ Go to TOC](#m10-table-of-contents)
+[^ Back to TOC](#m10-table-of-contents)
 
 ---
 
@@ -6745,20 +7252,20 @@ flowchart TD
 - **SOPS** — encrypts the values in the YAML file using real cryptography.
 - **Out-of-band provisioning** — create Podman secrets ahead of time; the YAML just references names.
 
-[^ Go to TOC](#m10-table-of-contents)
+[^ Back to TOC](#m10-table-of-contents)
 
 ---
 
 ## Limitations To Know {#m10-limitations-to-know}
 
-`podman play kube` is not a Kubernetes cluster. The following limitations are important to understand before designing around it:
+`podman kube play` is not a Kubernetes cluster. The following limitations are important to understand before designing around it:
 
 **Not supported or limited:**
 - `Service` resources (no ClusterIP, no load balancer, no service discovery across pods).
 - `Ingress` resources (no ingress controller).
 - `StatefulSet` and `CronJob` (not created).
 - `Job` and `DaemonSet` are created once. There is no Job controller and no per-node DaemonSet controller.
-- Rolling updates (no Deployment controller tracking replica state).
+- Replicas and rolling updates: a `Deployment` gives one pod, and nothing tracks replica state.
 - Namespace isolation (Kubernetes namespaces, not Linux namespaces).
 - Resource quotas and admission controllers.
 
@@ -6767,15 +7274,15 @@ flowchart TD
 - `hostPort` semantics work but `containerPort` alone does not publish.
 - Volume claims create Podman named volumes, not Kubernetes PVs.
 
-> **Practical rule:** Use `podman play kube` for local development and testing of Pod specs. Use a real Kubernetes cluster (or at minimum `minikube`/`kind`) for testing Deployment/Service/Ingress resources.
+> **Practical rule:** Use `podman kube play` for local development and testing of Pod specs. Use a real Kubernetes cluster (or at minimum `minikube`/`kind`) for testing Deployment/Service/Ingress resources.
 
-[^ Go to TOC](#m10-table-of-contents)
+[^ Back to TOC](#m10-table-of-contents)
 
 ---
 
 ## Teardown — Always Use `podman kube down` {#m10-teardown--always-use-podman-kube-down}
 
-When you create resources with `podman play kube`, use the matching teardown command:
+When you create resources with `podman kube play`, use the matching teardown command:
 
 ```bash
 podman kube down examples/kube/webpod.yaml  # tear down all resources created by this YAML
@@ -6795,7 +7302,7 @@ podman kube down --force examples/kube/webpod.yaml  # tear down and remove assoc
 
 > **Warning:** `--force` deletes volumes and their data. Only use it in labs or when you have verified the data is not needed.
 
-[^ Go to TOC](#m10-table-of-contents)
+[^ Back to TOC](#m10-table-of-contents)
 
 ---
 
@@ -6804,13 +7311,13 @@ podman kube down --force examples/kube/webpod.yaml  # tear down and remove assoc
 Before moving on, confirm you can answer these:
 
 - [ ] I can run a pod from a Kubernetes YAML file and confirm it is working.
-- [ ] I know the right command to tear down resources created by `play kube`.
+- [ ] I know the right command to tear down resources created by `kube play`.
 - [ ] I can explain why base64 in a YAML `Secret` is not encryption.
-- [ ] I can generate YAML from an existing Podman pod with `podman generate kube`.
+- [ ] I can generate YAML from an existing Podman pod with `podman kube generate`.
 - [ ] I understand the key limitations: no Service, no Ingress, no rolling updates.
 - [ ] I know how to use a Quadlet `.kube` unit for production YAML-defined services.
 
-[^ Go to TOC](#m10-table-of-contents)
+[^ Back to TOC](#m10-table-of-contents)
 
 ---
 
@@ -6818,29 +7325,31 @@ Before moving on, confirm you can answer these:
 
 1. Why is base64 not a secret storage mechanism?
 
-2. What is the safest teardown command for resources created by `podman play kube`?
+2. What is the safest teardown command for resources created by `podman kube play`?
 
-3. You have a Kubernetes `Deployment` YAML that you want to run locally with `podman play kube`. It uses a `Service` for internal DNS. What will not work?
+3. You have a Kubernetes `Deployment` YAML with `replicas: 3` that you want to run locally with `podman kube play`. It uses a `Service` for internal DNS. How many pods do you get, and what will not work?
 
-4. What is the advantage of using a Quadlet `.kube` unit over running `podman play kube` directly?
+4. What is the advantage of using a Quadlet `.kube` unit over running `podman kube play` directly?
 
-[^ Go to TOC](#m10-table-of-contents)
+[^ Back to TOC](#m10-table-of-contents)
 
 ---
 
 ## Further Reading {#m10-further-reading}
 
-- `podman-play-kube(1)`: https://docs.podman.io/en/latest/markdown/podman-play-kube.1.html
+- `podman-kube-play(1)`: https://docs.podman.io/en/latest/markdown/podman-kube-play.1.html
 - `podman-kube-down(1)`: https://docs.podman.io/en/latest/markdown/podman-kube-down.1.html
-- `podman-generate-kube(1)`: https://docs.podman.io/en/latest/markdown/podman-generate-kube.1.html
-- Quadlet `.kube` units: https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html
+- `podman-kube-generate(1)`: https://docs.podman.io/en/latest/markdown/podman-kube-generate.1.html
+- Quadlet `.kube` units: https://docs.podman.io/en/latest/markdown/podman-kube.unit.5.html
 - Kubernetes objects overview: https://kubernetes.io/docs/concepts/overview/working-with-objects/kubernetes-objects/
 - Kubernetes Secrets (base64 caveat): https://kubernetes.io/docs/concepts/configuration/secret/
 - SOPS (encrypted secrets in git): https://github.com/getsops/sops
 
-[^ Go to TOC](#m10-table-of-contents)
+[^ Back to TOC](#m10-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -6861,6 +7370,7 @@ Before moving on, confirm you can answer these:
 - [Anatomy of a .container Unit](#m11-anatomy-of-a-container-unit)
 - [How "Enable" Works for Quadlet](#m11-how-enable-works-for-quadlet)
 - [Helpful Podman Commands](#m11-helpful-podman-commands)
+- [Installing Units: podman quadlet or cp](#m11-installing-units-podman-quadlet-or-cp)
 - [Lab: Your First Quadlet Container](#m11-lab-your-first-quadlet-container)
 - [Lab: Pre-Create a Network and Volume (Quadlet)](#m11-lab-pre-create-a-network-and-volume-quadlet)
 - [Debugging Quadlet Syntax](#m11-debugging-quadlet-syntax)
@@ -6875,23 +7385,26 @@ Before moving on, confirm you can answer these:
 Quadlet lets you define containers, pods, networks, and volumes as declarative unit files that systemd manages.
 
 
-[^ Go to TOC](#m11-table-of-contents)
+[^ Back to TOC](#m11-table-of-contents)
 
 ## Learning Goals {#m11-learning-goals}
 
 - Explain what Quadlet is and how it differs from `podman run` + a shell script.
 - Manage containers with systemd user services.
-- Use Quadlet `.container`, `.pod`, `.network`, and `.volume` units.
+- Use Quadlet `.container`, `.pod`, `.network`, and `.volume` units, and know what `.image`, `.build`, `.kube` and `.artifact` units do.
+- Install, list, print and remove units with `podman quadlet`.
 - Make services reboot-safe with predictable restarts.
 - Debug generator failures quickly.
 - Wire up dependencies so containers start in the right order.
 
 
-[^ Go to TOC](#m11-table-of-contents)
+[^ Back to TOC](#m11-table-of-contents)
 
 ## Why Quadlet {#m11-why-quadlet}
 
 Before Quadlet, the common approach was `podman generate systemd` — which produced a fragile, auto-generated unit file that embedded the full `podman run` command. It was hard to maintain and broke on container name changes.
+
+`podman generate systemd` still exists in Podman 6.1, but its man page and help are marked `[DEPRECATED]` and it gets no new features. Do not start new work with it. Write Quadlet units instead.
 
 Quadlet is a **systemd generator** built into Podman. You write a small, human-readable `.container` file. Quadlet translates it to a `.service` unit at daemon-reload time. Advantages:
 
@@ -6910,19 +7423,19 @@ Quadlet gives you:
 - **No docker-compose dependency** — pure systemd + Podman.
 
 
-[^ Go to TOC](#m11-table-of-contents)
+[^ Back to TOC](#m11-table-of-contents)
 
 ## Mental Model: Quadlet as a Generator {#m11-mental-model-quadlet-as-a-generator}
 
 ```mermaid
 sequenceDiagram
     participant You
-    participant Quadlet as "Quadlet generator<br/>(podman-system-generator)"
+    participant Quadlet as "Quadlet generator<br/>(podman-user-generator)"
     participant systemd
     participant Podman
 
-    You->>You: Write hello-nginx.container<br/>to ~/.config/containers/systemd/
-    You->>systemd: systemctl --user daemon-reload
+    You->>You: podman quadlet install hello-nginx.container<br/>(copies it to ~/.config/containers/systemd/)
+    You->>systemd: daemon-reload (podman quadlet install does it for you)
     systemd->>Quadlet: Run generator (reads .container files)
     Quadlet->>systemd: Emit hello-nginx.service (generated unit)
     You->>systemd: systemctl --user start hello-nginx.service
@@ -6934,7 +7447,7 @@ sequenceDiagram
 The key insight: **you write declarative config; Quadlet writes the systemd unit; systemd manages the container lifecycle**. You never maintain the generated `.service` file directly.
 
 
-[^ Go to TOC](#m11-table-of-contents)
+[^ Back to TOC](#m11-table-of-contents)
 
 ## Boot Safety (Rootless) {#m11-boot-safety-rootless}
 
@@ -6953,15 +7466,24 @@ loginctl show-user "$USER" | grep Linger  # Linger=yes means boot-safe
 Without linger, your Quadlet services will not start until you log in — which defeats the purpose of a server.
 
 
-[^ Go to TOC](#m11-table-of-contents)
+[^ Back to TOC](#m11-table-of-contents)
 
 ## Where Quadlet Files Live {#m11-where-quadlet-files-live}
 
-| Scope | Path | Notes |
+The rootless (user) generator reads these directories, from `podman-systemd.unit(5)`:
+
+| Path | Who writes it | Notes |
 |---|---|---|
-| User (rootless) | `~/.config/containers/systemd/` | Most common for this course |
-| System-wide | `/etc/containers/systemd/` | Requires root; maps to system units |
-| Vendor / package | `/usr/share/containers/systemd/` | Read-only; for distribution packages |
+| `$XDG_RUNTIME_DIR/containers/systemd/` | You | Temporary: under `/run/user/<UID>`, gone at logout or reboot. Good for tests |
+| `~/.config/containers/systemd/` (`$XDG_CONFIG_HOME/containers/systemd/`) | You, or `podman quadlet install` | **Use this in the course** |
+| `/etc/containers/systemd/users/$UID/` | Admin | Only the user with that UID runs these |
+| `/etc/containers/systemd/users/` | Admin | Every user runs these at login |
+| `/usr/share/containers/systemd/users/$UID/` | Distribution package | Only that UID |
+| `/usr/share/containers/systemd/users/` | Distribution package | Every user |
+
+Rootful (system) units use a different set: `/run/containers/systemd/`, `/etc/containers/systemd/` and `/usr/share/containers/systemd/`. They need root and are out of scope for this course.
+
+The generator also searches subdirectories of these paths. `podman quadlet install --application <name>` relies on that: it puts an application's files in `~/.config/containers/systemd/<name>/`.
 
 For rootless development and production on a single-user server, use `~/.config/containers/systemd/`.
 
@@ -6970,25 +7492,36 @@ mkdir -p ~/.config/containers/systemd  # ensure the directory exists
 ```
 
 
-[^ Go to TOC](#m11-table-of-contents)
+[^ Back to TOC](#m11-table-of-contents)
 
 ## Unit File Types {#m11-unit-file-types}
 
-Quadlet recognizes these file extensions:
+Quadlet recognizes these file extensions. Every one becomes a `.service` unit; the name is what you pass to `systemctl --user`. The names below were checked with the generator dry-run on Podman 6.1.4.
 
-| Extension | Purpose | Generated unit type |
-|---|---|---|
-| `.container` | Run a container | `.service` |
-| `.volume` | Create a named volume | `.service` |
-| `.network` | Create a named network | `.service` |
-| `.pod` | Create a pod (shared namespace) | `.service` |
-| `.kube` | Apply a Kubernetes YAML | `.service` |
-| `.image` | Pull an image | `.service` |
+| File | Purpose | Generated service | Service `Type=` | Since |
+|---|---|---|---|---|
+| `web.container` | Run a container | `web.service` | `notify` | 4.4 |
+| `web.pod` | Create a pod (shared namespaces) | `web-pod.service` | `forking` | 5.0 |
+| `web.kube` | Run a Kubernetes YAML (`podman kube play`) | `web.service` | `notify` | 4.4 |
+| `data.volume` | Create a named volume | `data-volume.service` | `oneshot` | 4.4 |
+| `net.network` | Create a named network | `net-network.service` | `oneshot` | 4.4 |
+| `base.image` | Pull an image | `base-image.service` | `oneshot` | 4.8 |
+| `app.build` | Build an image from a Containerfile | `app-build.service` | `oneshot` | 5.2 |
+| `cfg.artifact` | Pull an OCI artifact (`podman artifact pull`) | `cfg-artifact.service` | `oneshot` | 5.7 |
 
-Each generates a `<name>-<type>.service` or `<name>.service` unit that systemd can manage.
+Two more names you will see:
+
+- A `.quadlets` file holds several units separated by `---` lines, each with a `# FileName=<name>` comment. It is only an install format: `podman quadlet install app.quadlets` (Podman 5.8 and later) splits it into ordinary unit files. The generator never reads `.quadlets` files itself.
+- Drop-in directories such as `web.container.d/10-override.conf` change a unit without editing it, the same way systemd drop-ins work.
+
+Other units refer to a Quadlet file by its file name, not its service name: `Network=net.network`, `Volume=data.volume:/data`, `Image=base.image`, `Image=app.build`, `Pod=web.pod`. Quadlet translates the reference into the real object name and adds `Requires=` and `After=` on the matching service.
+
+> **Changed in Podman 6:** the keys for each type are now documented in their own man pages: `podman-container.unit(5)`, `podman-pod.unit(5)`, `podman-kube.unit(5)`, `podman-volume.unit(5)`, `podman-network.unit(5)`, `podman-image.unit(5)` and `podman-build.unit(5)`. `podman-systemd.unit(5)` keeps the overview: search paths, service types, drop-ins and templates. Podman 6.0 also added `UID=`, `GID=` and `Options=` to `.volume` units, and 6.1 added `ImageVolume=` to `.container` units. See [Appendix 95](95-podman-6-changes.md).
+
+> **Podman 5.x:** all keys are in the single `podman-systemd.unit(5)` page. `.artifact` units need 5.7 or later, `.quadlets` files need 5.8 or later.
 
 
-[^ Go to TOC](#m11-table-of-contents)
+[^ Back to TOC](#m11-table-of-contents)
 
 ## Anatomy of a .container Unit {#m11-anatomy-of-a-container-unit}
 
@@ -6998,15 +7531,15 @@ A `.container` file has INI-style sections. The block below is a **key catalog**
 [Unit]
 # Standard systemd [Unit] section — metadata and dependencies
 Description=Hello nginx demo
-# Wait for network and for the labnet network to be created:
-After=network-online.target labnet-network.service
-Requires=labnet-network.service
+# No After=network-online.target: in a user unit it does nothing. Quadlet adds
+# Wants= and After=podman-user-wait-network-online.service for you.
+# Network=labnet.network below also adds Requires= and After=labnet-network.service.
 
 [Container]
 # The image to run (pin by digest in production):
 Image=docker.io/library/nginx:stable
-# Port mapping (host:container):
-PublishPort=10121:80
+# Port mapping (host IP:host port:container port). 127.0.0.1 keeps it local:
+PublishPort=127.0.0.1:10121:80
 # Named network defined in labnet.network:
 Network=labnet.network
 # Named volume defined in labdata.volume:
@@ -7064,7 +7597,7 @@ Key `[Container]` fields map to `podman run` flags:
 | `Exec=` | command override (like CMD) |
 
 
-[^ Go to TOC](#m11-table-of-contents)
+[^ Back to TOC](#m11-table-of-contents)
 
 ## How "Enable" Works for Quadlet {#m11-how-enable-works-for-quadlet}
 
@@ -7088,27 +7621,42 @@ Important:
 - If you edit a Quadlet file, run `daemon-reload` then `restart` the service.
 
 
-[^ Go to TOC](#m11-table-of-contents)
+[^ Back to TOC](#m11-table-of-contents)
 
 ## Helpful Podman Commands {#m11-helpful-podman-commands}
 
-List all Quadlet definitions discovered by Podman:
+`podman quadlet` has four subcommands (Podman 5.6 and later):
+
+| Command | Does |
+|---|---|
+| `podman quadlet install [--replace] [--application NAME] FILE [EXTRA...]` or `DIR` | Copy one Quadlet file (plus non-Quadlet extras), a directory (needs `--application`) or a `.quadlets` file into `~/.config/containers/systemd/` and run `daemon-reload` |
+| `podman quadlet list` (alias `ls`) | List installed units: name, service name, path, status, application, pod |
+| `podman quadlet print NAME` (alias `cat`) | Print an installed unit file as it is on disk |
+| `podman quadlet rm NAME...` | Delete unit files and run `daemon-reload` |
+
+List all Quadlet definitions Podman finds for your user:
 
 ```bash
-podman quadlet list  # list discovered Quadlet definitions
+podman quadlet list                                   # NAME, UNIT NAME, PATH ON DISK, STATUS, APPLICATION, POD
+podman quadlet list --noheading --format '{{.Name}}'  # names only, for scripts
+podman quadlet list --filter 'name=hello*'            # filter by name
 ```
 
-Print the resolved Quadlet file (shows defaults filled in):
+Print an installed Quadlet file:
 
 ```bash
-podman quadlet print hello-nginx.container  # show resolved Quadlet file with defaults
+podman quadlet print hello-nginx.container  # prints the file exactly as written, not the generated service
 ```
 
-Dry-run the generator (shows what units would be generated):
+`print` does not fill in defaults or show the generated command. To see what systemd will actually run, use the generator dry-run or `systemctl --user cat`.
+
+Dry-run the user generator (shows every unit it would generate, and every error):
 
 ```bash
-/usr/lib/systemd/system-generators/podman-system-generator --user --dryrun  # dry-run generator
+/usr/lib/systemd/user-generators/podman-user-generator --dryrun  # dry-run the rootless generator
 ```
+
+The man page shows the equivalent long form, `/usr/lib/systemd/system-generators/podman-system-generator --user --dryrun`. Both are links to the same `/usr/libexec/podman/quadlet` binary.
 
 Show the generated service unit:
 
@@ -7116,8 +7664,50 @@ Show the generated service unit:
 systemctl --user cat hello-nginx.service  # show generated .service unit content
 ```
 
+[^ Back to TOC](#m11-table-of-contents)
 
-[^ Go to TOC](#m11-table-of-contents)
+## Installing Units: podman quadlet or cp {#m11-installing-units-podman-quadlet-or-cp}
+
+There are two ways to put a unit file where the generator finds it. Both end in the same place.
+
+**`podman quadlet install` (primary in this course):**
+
+```bash
+podman quadlet install examples/quadlet/hello-nginx.container           # copies the file, then runs daemon-reload
+podman quadlet install --replace examples/quadlet/hello-nginx.container # overwrite after you edit the repo copy
+podman quadlet rm hello-nginx.container                                 # delete the file, then daemon-reload
+```
+
+Without `--replace`, installing a unit that is already there fails with `a Quadlet with name hello-nginx.container already exists, refusing to overwrite`. After `--replace` you still need `systemctl --user restart` to run the new definition.
+
+Units that need other files with them, such as a `.kube` unit and its YAML, are installed as an **application**. Podman puts the files in a subdirectory named after the application and removes them together:
+
+```bash
+podman quadlet install --application webpod examples/quadlet/webpod.kube examples/quadlet/webpod.yaml
+# -> ~/.config/containers/systemd/webpod/webpod.kube and webpod.yaml
+podman quadlet list                       # the APPLICATION column shows webpod
+podman quadlet rm --recursive webpod      # removes both files
+```
+
+> **Changed in Podman 6:** installed applications are tracked in subdirectories of `~/.config/containers/systemd/`. Installing a directory needs `--application <name>` (without it: `application name cannot be empty when installing from directory`), and extra non-Quadlet files such as a YAML file are only accepted as part of an application. Removing any unit of an application removes the whole application, and `podman quadlet rm` refuses to do that unless you pass `--recursive`. See [Appendix 95](95-podman-6-changes.md).
+
+**The manual way (`cp` + `daemon-reload`):**
+
+```bash
+mkdir -p ~/.config/containers/systemd
+cp examples/quadlet/hello-nginx.container ~/.config/containers/systemd/
+systemctl --user daemon-reload
+# remove:
+rm -f ~/.config/containers/systemd/hello-nginx.container
+systemctl --user daemon-reload
+```
+
+Use the manual way when you deploy with a configuration tool, or on Podman older than 5.6.
+
+> **Podman 5.x:** `podman quadlet install/list/print/rm` arrived in 5.6. On 5.0–5.5, use `cp` + `systemctl --user daemon-reload`.
+
+
+[^ Back to TOC](#m11-table-of-contents)
 
 ## Lab: Your First Quadlet Container {#m11-lab-your-first-quadlet-container}
 
@@ -7128,14 +7718,15 @@ Use the example unit from the course repo:
 **Install:**
 
 ```bash
-mkdir -p ~/.config/containers/systemd                                          # ensure Quadlet search path exists
-cp examples/quadlet/hello-nginx.container ~/.config/containers/systemd/       # install Quadlet unit
-systemctl --user daemon-reload                                                 # regenerate units from Quadlet files
+podman quadlet install examples/quadlet/hello-nginx.container                  # copy to ~/.config/containers/systemd/ + daemon-reload
+podman quadlet list                                                            # hello-nginx.container -> hello-nginx.service
 systemctl --user start hello-nginx.service                                     # start the service
 systemctl --user status hello-nginx.service                                    # show status
 ```
 
-**Verify HTTP response** from the host. The unit publishes `10121:80`. `nginx:stable` has no `wget`.
+Manual alternative (or Podman 5.5 and older): `cp examples/quadlet/hello-nginx.container ~/.config/containers/systemd/ && systemctl --user daemon-reload`.
+
+**Verify HTTP response** from the host. The unit publishes `127.0.0.1:10121:80`. `nginx:stable` has no `wget`.
 
 ```bash
 curl -fsS http://127.0.0.1:10121/ | head  # verify nginx responds
@@ -7152,9 +7743,10 @@ journalctl --user -u hello-nginx.service -n 50 --no-pager  # view container logs
 
 ```bash
 systemctl --user stop hello-nginx.service                                      # stop the service
-rm -f ~/.config/containers/systemd/hello-nginx.container                      # remove the Quadlet definition file
-systemctl --user daemon-reload                                                 # remove generated unit from systemd
+podman quadlet rm hello-nginx.container                                        # remove the file + daemon-reload
 ```
+
+Manual alternative: `rm -f ~/.config/containers/systemd/hello-nginx.container && systemctl --user daemon-reload`.
 
 Notes:
 
@@ -7162,7 +7754,7 @@ Notes:
 - Quadlet supports the majority of `podman run` flags via `[Container]` keys — see the Podman docs for the full list.
 
 
-[^ Go to TOC](#m11-table-of-contents)
+[^ Back to TOC](#m11-table-of-contents)
 
 ## Lab: Pre-Create a Network and Volume (Quadlet) {#m11-lab-pre-create-a-network-and-volume-quadlet}
 
@@ -7179,10 +7771,8 @@ Use the example units:
 **Install:**
 
 ```bash
-mkdir -p ~/.config/containers/systemd                                          # ensure Quadlet search path exists
-cp examples/quadlet/labnet.network ~/.config/containers/systemd/               # install network unit
-cp examples/quadlet/labdata.volume ~/.config/containers/systemd/               # install volume unit
-systemctl --user daemon-reload                                                 # regenerate units
+podman quadlet install examples/quadlet/labnet.network                        # one Quadlet file per install
+podman quadlet install examples/quadlet/labdata.volume                         # each install runs daemon-reload
 systemctl --user start labnet-network.service                                  # create network
 systemctl --user start labdata-volume.service                                  # create volume
 ```
@@ -7205,15 +7795,13 @@ journalctl --user -u labnet-network.service -n 20 --no-pager  # view network uni
 ```bash
 systemctl --user stop labnet-network.service || true           # stop network unit
 systemctl --user stop labdata-volume.service || true           # stop volume unit
-rm -f ~/.config/containers/systemd/labnet.network              # remove network Quadlet file
-rm -f ~/.config/containers/systemd/labdata.volume              # remove volume Quadlet file
-systemctl --user daemon-reload                                 # regenerate units (removes generated services)
-podman network rm labnet 2>/dev/null || true                   # remove network object
-podman volume rm labdata 2>/dev/null || true                   # remove volume object (data loss!)
+podman quadlet rm --ignore labnet.network labdata.volume       # remove both files + daemon-reload
+podman network rm --ignore labnet                              # remove network object (--ignore: Podman 6.1+)
+podman volume rm --ignore labdata                              # remove volume object (data loss!)
 ```
 
 
-[^ Go to TOC](#m11-table-of-contents)
+[^ Back to TOC](#m11-table-of-contents)
 
 ## Debugging Quadlet Syntax {#m11-debugging-quadlet-syntax}
 
@@ -7222,7 +7810,13 @@ If `systemctl --user daemon-reload` succeeds but your service is not found, the 
 **Step 1: Run the generator in dry-run mode to see errors:**
 
 ```bash
-/usr/lib/systemd/system-generators/podman-system-generator --user --dryrun  # dry-run generator, shows errors
+/usr/lib/systemd/user-generators/podman-user-generator --dryrun  # dry-run generator, shows errors
+```
+
+To check only some files, point the generator at a directory that holds just those files:
+
+```bash
+QUADLET_UNIT_DIRS=$PWD/examples/quadlet /usr/lib/systemd/user-generators/podman-user-generator --dryrun
 ```
 
 **Step 2: Analyze the generated unit:**
@@ -7241,11 +7835,11 @@ journalctl --user -b -p err -n 50 --no-pager  # show boot errors for this sessio
 
 | Mistake | Symptom | Fix |
 |---|---|---|
-| Unknown `[Container]` key | Service not generated at all | Check spelling, consult `podman-systemd.unit.5` |
+| Unknown `[Container]` key | Service not generated at all | Check spelling, consult `podman-container.unit(5)` (Podman 6) or `podman-systemd.unit(5)` |
 | Wrong network reference | Container fails to start | Use `Network=labnet.network` (with extension) |
 | Wrong volume reference | Container fails to start | Use `Volume=labdata.volume:/path` |
 | Missing `daemon-reload` after edit | Old version still running | Always `daemon-reload` after editing |
-| File in wrong directory | Generator ignores file | Confirm it is in `~/.config/containers/systemd/` |
+| File in wrong directory | Generator ignores file | Confirm it is in `~/.config/containers/systemd/` (or a subdirectory); `podman quadlet list` shows what Podman found |
 | Extra whitespace in value | Silent parse failure | No trailing spaces in INI values |
 
 **Minimal debugging workflow:**
@@ -7255,7 +7849,7 @@ journalctl --user -b -p err -n 50 --no-pager  # show boot errors for this sessio
 3. Add one option at a time until you find the failing key.
 
 
-[^ Go to TOC](#m11-table-of-contents)
+[^ Back to TOC](#m11-table-of-contents)
 
 ## Dependencies Between Quadlets {#m11-dependencies-between-quadlets}
 
@@ -7265,14 +7859,15 @@ Quadlet translates symbolic references between `.container`, `.network`, `.volum
 
 ```ini
 # In your .container file:
-[Unit]
-After=labnet-network.service labdata-volume.service
-Requires=labnet-network.service labdata-volume.service
-
 [Container]
 Network=labnet.network
 Volume=labdata.volume:/data
+# Quadlet adds these to the generated service for you:
+#   Requires=labnet-network.service   After=labnet-network.service
+#   Requires=labdata-volume.service   After=labdata-volume.service
 ```
+
+You can also write the dependency yourself with the Quadlet file name, for example `Requires=labnet.network` and `After=labnet.network` in `[Unit]`. Quadlet translates `Wants`, `Requires`, `Requisite`, `BindsTo`, `PartOf`, `Upholds`, `Conflicts`, `Before` and `After` entries that name Quadlet files.
 
 ```mermaid
 graph LR
@@ -7289,14 +7884,36 @@ This prevents race conditions on boot where the container starts before its netw
 ```ini
 # app.container — depends on db.container
 [Unit]
-After=db.service
-Requires=db.service
+After=db.container
+Requires=db.container
 ```
 
-Note: Quadlet does not have a "wait for healthy" mechanism like Docker Compose `depends_on: condition: service_healthy`. You must handle startup retries in your app or use a readiness loop in the entrypoint.
+`After=` only waits until `db.service` is **started**. By default a `.container` service counts as started as soon as the container process is running, which is before MariaDB accepts connections.
+
+To make systemd wait until the database is **healthy**, give the database a health check and set `Notify=healthy`:
+
+```ini
+# db.container
+[Container]
+Image=docker.io/library/mariadb:11.8
+HealthCmd=healthcheck.sh --connect --innodb_initialized
+HealthInterval=10s
+HealthStartPeriod=30s
+HealthRetries=5
+# Report "started" to systemd only after the first passing health check:
+Notify=healthy
+# Kill the container if it turns unhealthy, so the start fails fast:
+HealthOnFailure=kill
+
+[Service]
+# The first start can include an image pull and database initialisation:
+TimeoutStartSec=300
+```
+
+Now `db.service` stays in `activating` until the health check passes, and `app.service` (with `After=db.container`) starts only then. This is the Quadlet version of Docker Compose `depends_on: condition: service_healthy`. If the check fails, `HealthOnFailure=kill` stops the container and the start fails at once. Without it, the start fails only after `TimeoutStartSec=`. Your app should still retry its connection, because a database can restart later.
 
 
-[^ Go to TOC](#m11-table-of-contents)
+[^ Back to TOC](#m11-table-of-contents)
 
 ## Upgrades and Rollback {#m11-upgrades-and-rollback}
 
@@ -7336,7 +7953,7 @@ NEW=$(podman inspect --format='{{.Digest}}' docker.io/library/nginx:stable)
 ```
 
 
-[^ Go to TOC](#m11-table-of-contents)
+[^ Back to TOC](#m11-table-of-contents)
 
 ## Restart Policies {#m11-restart-policies}
 
@@ -7349,7 +7966,7 @@ Quadlet `[Service]` section accepts all standard systemd restart directives:
 | `on-abnormal` | On signal/timeout/watchdog failure |
 | `always` | Always, including clean exits |
 
-`unless-stopped` is a `podman run --restart` value. systemd rejects it, and Quadlet copies `[Service] Restart=` through unchanged. A unit with `Restart=unless-stopped` fails to load.
+`unless-stopped` is a `podman run --restart` value, not a systemd one. Quadlet copies `[Service] Restart=` through unchanged, and systemd does not refuse the unit. It logs `Failed to parse Restart=unless-stopped, ignoring: Invalid argument` and uses its default, `Restart=no`, so the service silently never restarts. Check with `systemd-analyze --user verify` or the journal.
 
 `on-failure` is the safest default — it will not loop-restart if the container exits cleanly during shutdown. Lab units in this course (`hello-nginx.container`, the capstone units, `autoupdate-nginx.container`) use `Restart=always` so a clean exit still brings the service back. That is a choice for a service you want up, not a second name for `unless-stopped`.
 
@@ -7362,7 +7979,7 @@ RestartSec=5s     # wait 5 seconds before restarting after a failure
 ```
 
 
-[^ Go to TOC](#m11-table-of-contents)
+[^ Back to TOC](#m11-table-of-contents)
 
 ## Secrets {#m11-secrets}
 
@@ -7385,7 +8002,7 @@ See `modules/11a-quadlet-secrets.md` for the full lab with rotation.
 For distributed or encrypted-at-rest secrets, see `modules/90-external-secrets-survey.md`.
 
 
-[^ Go to TOC](#m11-table-of-contents)
+[^ Back to TOC](#m11-table-of-contents)
 
 ## Checkpoint {#m11-checkpoint}
 
@@ -7397,15 +8014,15 @@ For distributed or encrypted-at-rest secrets, see `modules/90-external-secrets-s
 - You understand the upgrade/rollback pattern with digest pinning.
 
 
-[^ Go to TOC](#m11-table-of-contents)
+[^ Back to TOC](#m11-table-of-contents)
 
 ## Quick Quiz {#m11-quick-quiz}
 
 1) What is the Quadlet generator, and when does it run?
 
-2) You edit a `.container` file. What two commands must you run for the change to take effect?
+2) You edit the repo copy of an installed `.container` file. Which commands make the change take effect (with `podman quadlet`, and the manual way)?
 
-3) Your app container keeps starting before the database container is ready. What Quadlet `[Unit]` directives should you add?
+3) Your app container keeps starting before the database container is ready. What do you add to the app unit, and what do you add to the database unit?
 
 4) What is the default container name when using Quadlet, and how do you override it?
 
@@ -7414,21 +8031,25 @@ For distributed or encrypted-at-rest secrets, see `modules/90-external-secrets-s
 6) You run `systemctl --user start myapp.service` and get "Unit not found". What is the most likely cause and how do you diagnose it?
 
 
-[^ Go to TOC](#m11-table-of-contents)
+[^ Back to TOC](#m11-table-of-contents)
 
 ## Further Reading {#m11-further-reading}
 
 - Quadlet and Podman systemd integration: https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html
 - `podman-quadlet(1)`: https://docs.podman.io/en/latest/markdown/podman-quadlet.1.html
+- Per-type unit man pages (Podman 6): https://docs.podman.io/en/latest/markdown/podman-container.unit.5.html (and `podman-pod.unit.5`, `podman-volume.unit.5`, ...)
+- What changed in Podman 6: [Appendix 95](95-podman-6-changes.md)
 - systemd unit basics: https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html
 - systemd user services: https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html
 - journald: https://www.freedesktop.org/software/systemd/man/latest/journald.html
 - loginctl enable-linger: https://www.freedesktop.org/software/systemd/man/latest/loginctl.html
 
 
-[^ Go to TOC](#m11-table-of-contents)
+[^ Back to TOC](#m11-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -7448,6 +8069,7 @@ For distributed or encrypted-at-rest secrets, see `modules/90-external-secrets-s
 - [Lab: Quadlet Unit Consuming a Secret](#m11a-lab-quadlet-unit-consuming-a-secret)
 - [Reading the Secret Inside Your App](#m11a-reading-the-secret-inside-your-app)
 - [Rotation](#m11a-rotation)
+  - [Rotation Procedure](#m11a-rotation-procedure)
 - [Multi-Secret Services](#m11a-multi-secret-services)
 - [systemd Credentials as an Alternative](#m11a-systemd-credentials-as-an-alternative)
 - [What This Does NOT Solve](#m11a-what-this-does-not-solve)
@@ -7458,7 +8080,7 @@ For distributed or encrypted-at-rest secrets, see `modules/90-external-secrets-s
 This add-on to Module 11 shows how to run reboot-safe services while keeping secret material out of unit files and environment variables.
 
 
-[^ Go to TOC](#m11a-table-of-contents)
+[^ Back to TOC](#m11a-table-of-contents)
 
 ## Learning Goals {#m11a-learning-goals}
 
@@ -7472,7 +8094,7 @@ This add-on to Module 11 shows how to run reboot-safe services while keeping sec
 - Know when to use systemd credentials vs Podman secrets.
 
 
-[^ Go to TOC](#m11a-table-of-contents)
+[^ Back to TOC](#m11a-table-of-contents)
 
 ## Why This Matters at the systemd Level {#m11a-why-this-matters-at-the-systemd-level}
 
@@ -7501,7 +8123,7 @@ Secret=db_password
 ```
 
 
-[^ Go to TOC](#m11a-table-of-contents)
+[^ Back to TOC](#m11a-table-of-contents)
 
 ## Recommended Pattern {#m11a-recommended-pattern}
 
@@ -7523,7 +8145,7 @@ Guidelines:
 - Never use `Environment=DB_PASSWORD=...` for secret material.
 
 
-[^ Go to TOC](#m11a-table-of-contents)
+[^ Back to TOC](#m11a-table-of-contents)
 
 ## Where Secrets Are Stored {#m11a-where-secrets-are-stored}
 
@@ -7546,7 +8168,7 @@ The default driver (`file`) stores blobs on disk with filesystem permissions res
 For encrypted-at-rest or multi-host distribution, see Module 90.
 
 
-[^ Go to TOC](#m11a-table-of-contents)
+[^ Back to TOC](#m11a-table-of-contents)
 
 ## The Three Levels of "Not in the Unit File" {#m11a-the-three-levels-of-not-in-the-unit-file}
 
@@ -7561,7 +8183,7 @@ There are three levels of secret hygiene. Be explicit about which level you are 
 Most workloads need Level 1. Level 2 (systemd credentials) is useful for bootstrapping secrets into containers without even a local secrets store.
 
 
-[^ Go to TOC](#m11a-table-of-contents)
+[^ Back to TOC](#m11a-table-of-contents)
 
 ## Lab: Quadlet Unit Consuming a Secret {#m11a-lab-quadlet-unit-consuming-a-secret}
 
@@ -7649,14 +8271,13 @@ journalctl --user -u example-app.service -n 50 --no-pager  # inspect logs — no
 
 ```bash
 systemctl --user stop example-app.service                        # stop the service
-systemctl --user disable example-app.service 2>/dev/null || true  # disable if enabled
-rm -f ~/.config/containers/systemd/example-app.container         # remove Quadlet file
-systemctl --user daemon-reload                                    # remove generated unit
+podman quadlet rm example-app.container                           # remove the file + daemon-reload (Podman 5.6+)
+# Older Podman: rm -f ~/.config/containers/systemd/example-app.container && systemctl --user daemon-reload
 podman secret rm db_password                                      # remove the secret
 ```
 
 
-[^ Go to TOC](#m11a-table-of-contents)
+[^ Back to TOC](#m11a-table-of-contents)
 
 ## Reading the Secret Inside Your App {#m11a-reading-the-secret-inside-your-app}
 
@@ -7697,7 +8318,7 @@ spring.config.import=configtree:/run/secrets/
 **Important**: trim the value. `echo 'value' | podman secret create` adds a newline. `printf '%s' "$VALUE"` does not. Do not put the literal value on the `printf` command line.
 
 
-[^ Go to TOC](#m11a-table-of-contents)
+[^ Back to TOC](#m11a-table-of-contents)
 
 ## Rotation {#m11a-rotation}
 
@@ -7760,7 +8381,7 @@ podman secret rm db_password  # delete old secret — rollback no longer possibl
 **Rule**: never remove the old secret before the new deployment is verified and the rollback window has passed.
 
 
-[^ Go to TOC](#m11a-table-of-contents)
+[^ Back to TOC](#m11a-table-of-contents)
 
 ## Multi-Secret Services {#m11a-multi-secret-services}
 
@@ -7789,7 +8410,7 @@ Secret=api_key,target=/etc/myapp/api.key,mode=0400,uid=1001
 You can change one `Secret=` name without touching the others. A new name or a new value is visible only after that container restarts. The mount is created when the container starts.
 
 
-[^ Go to TOC](#m11a-table-of-contents)
+[^ Back to TOC](#m11a-table-of-contents)
 
 ## systemd Credentials as an Alternative {#m11a-systemd-credentials-as-an-alternative}
 
@@ -7812,7 +8433,7 @@ The systemd credentials approach is more appropriate for:
 See the systemd documentation linked in Further Reading for details.
 
 
-[^ Go to TOC](#m11a-table-of-contents)
+[^ Back to TOC](#m11a-table-of-contents)
 
 ## What This Does NOT Solve {#m11a-what-this-does-not-solve}
 
@@ -7827,7 +8448,7 @@ Podman secrets + Quadlet solves local-machine secret hygiene. It does not solve:
 | Audit trail of who read which secret | External secrets manager with audit logging |
 
 
-[^ Go to TOC](#m11a-table-of-contents)
+[^ Back to TOC](#m11a-table-of-contents)
 
 ## Checkpoint {#m11a-checkpoint}
 
@@ -7838,7 +8459,7 @@ Podman secrets + Quadlet solves local-machine secret hygiene. It does not solve:
 - You can explain what Podman secrets do NOT protect against.
 
 
-[^ Go to TOC](#m11a-table-of-contents)
+[^ Back to TOC](#m11a-table-of-contents)
 
 ## Quick Quiz {#m11a-quick-quiz}
 
@@ -7855,7 +8476,7 @@ Podman secrets + Quadlet solves local-machine secret hygiene. It does not solve:
 6) What does the `mode=0400,uid=1001` option on `Secret=` control?
 
 
-[^ Go to TOC](#m11a-table-of-contents)
+[^ Back to TOC](#m11a-table-of-contents)
 
 ## Further Reading {#m11a-further-reading}
 
@@ -7867,9 +8488,11 @@ Podman secrets + Quadlet solves local-machine secret hygiene. It does not solve:
 - Module 90: External Secrets Survey — HashiCorp Vault, AWS SSM
 
 
-[^ Go to TOC](#m11a-table-of-contents)
+[^ Back to TOC](#m11a-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -7902,7 +8525,7 @@ Podman secrets + Quadlet solves local-machine secret hygiene. It does not solve:
 This module focuses on reducing blast radius and making your container posture auditable.
 
 
-[^ Go to TOC](#m12-table-of-contents)
+[^ Back to TOC](#m12-table-of-contents)
 
 ## Learning Goals {#m12-learning-goals}
 
@@ -7915,7 +8538,7 @@ This module focuses on reducing blast radius and making your container posture a
 - Build a secure-by-default run configuration you can reuse.
 
 
-[^ Go to TOC](#m12-table-of-contents)
+[^ Back to TOC](#m12-table-of-contents)
 
 ## The Defence-in-Depth Model {#m12-the-defence-in-depth-model}
 
@@ -7947,7 +8570,7 @@ graph TD
 The closer a layer is to the kernel, the harder it is to bypass. Layer 1 (user namespace + no-new-privileges) is your last line of defence if everything else fails.
 
 
-[^ Go to TOC](#m12-table-of-contents)
+[^ Back to TOC](#m12-table-of-contents)
 
 ## Baseline Hardening Checklist {#m12-baseline-hardening-checklist}
 
@@ -7969,7 +8592,7 @@ Apply these for every long-running service container:
 | Avoid Docker socket equivalent | (never mount Podman socket into container) | Container-escape risk |
 
 
-[^ Go to TOC](#m12-table-of-contents)
+[^ Back to TOC](#m12-table-of-contents)
 
 ## Linux Capabilities — What They Are {#m12-linux-capabilities--what-they-are}
 
@@ -7998,7 +8621,7 @@ flowchart LR
 ```
 
 
-[^ Go to TOC](#m12-table-of-contents)
+[^ Back to TOC](#m12-table-of-contents)
 
 ## Lab: Drop Capabilities {#m12-lab-drop-capabilities}
 
@@ -8017,16 +8640,18 @@ podman run --rm --cap-drop=ALL docker.io/library/alpine:latest sh -lc 'cat /proc
 3) Attempt an operation that needs a dropped capability:
 
 ```bash
-podman run --rm --cap-drop=ALL docker.io/library/alpine:latest sh -lc 'chown 0 /tmp && echo ok || echo blocked'  # CHOWN is dropped
+podman run --rm --cap-drop=ALL docker.io/library/alpine:latest sh -lc 'chown 1:1 /tmp && echo ok || echo blocked'  # CHOWN is dropped
 ```
 
-Expected: `blocked` (operation not permitted).
+Expected: `chown: /tmp: Operation not permitted`, then `blocked`.
+
+Use a real owner change. `/tmp` is already owned by `0:0`, so `chown 0 /tmp` changes nothing, the kernel skips the capability check, and it prints `ok` even with every capability dropped.
 
 4) Add back only what you need:
 
 ```bash
 podman run --rm --cap-drop=ALL --cap-add=CHOWN docker.io/library/alpine:latest \
-  sh -lc 'chown 0 /tmp && echo ok'  # only CHOWN added back
+  sh -lc 'chown 1:1 /tmp && echo ok'  # only CHOWN added back: prints ok
 ```
 
 5) The wrong answer — do not do this in production:
@@ -8043,7 +8668,7 @@ Notes:
 - Document which capabilities your service needs and why.
 
 
-[^ Go to TOC](#m12-table-of-contents)
+[^ Back to TOC](#m12-table-of-contents)
 
 ## Resource Limits — Why They Matter {#m12-resource-limits--why-they-matter}
 
@@ -8063,7 +8688,7 @@ Key limits:
 | `--ulimit nofile` | Open file descriptors | `--ulimit nofile=1024:1024` |
 
 
-[^ Go to TOC](#m12-table-of-contents)
+[^ Back to TOC](#m12-table-of-contents)
 
 ## Lab: Resource Limits {#m12-lab-resource-limits}
 
@@ -8074,14 +8699,16 @@ podman run --rm --memory 256m --pids-limit 200 docker.io/library/alpine:latest \
   sh -lc 'echo "memory and pids limited"'  # run a container with limits
 ```
 
-2) Attempt a fork bomb (safe — will be contained):
+2) Attempt a fork bomb (safe: the PID limit contains it):
 
 ```bash
-podman run --rm --pids-limit 20 docker.io/library/alpine:latest \
-  sh -lc ':(){ :|:& };: || echo "fork bomb contained"'  # fork bomb blocked by pids-limit
+podman run --rm --pids-limit 20 --timeout 30 docker.io/library/alpine:latest \
+  sh -c 'f(){ f|f& }; f; sleep 3; echo "pids.current=$(cat /sys/fs/cgroup/pids.current) pids.max=$(cat /sys/fs/cgroup/pids.max)"'  # fork bomb capped by pids-limit
 ```
 
-The container will be killed or the shell will error — it cannot escape the PID limit.
+Expected: many `can't fork: Resource temporarily unavailable` lines, then a line such as `pids.current=2 pids.max=20`. The bomb never gets past 20 processes, and the host stays responsive. `--timeout 30` makes Podman kill the container if it is still running after 30 seconds.
+
+The function is called `f` rather than the classic `:` only to make it readable; both forms behave the same. Reading `pids.current` afterwards proves the limit held, which an `|| echo contained` after a backgrounded bomb cannot show (the `||` tests the exit status of the backgrounding, which is always 0).
 
 3) Verify memory limit with a big allocation attempt:
 
@@ -8093,7 +8720,7 @@ podman run --rm --memory 32m docker.io/library/alpine:latest \
 Note: `dd` to `/dev/null` does not actually allocate memory; this just illustrates the pattern. Use `stress` or `python` for real OOM testing.
 
 
-[^ Go to TOC](#m12-table-of-contents)
+[^ Back to TOC](#m12-table-of-contents)
 
 ## Lab: No-New-Privileges {#m12-lab-no-new-privileges}
 
@@ -8127,7 +8754,7 @@ podman run --rm \
 ```
 
 
-[^ Go to TOC](#m12-table-of-contents)
+[^ Back to TOC](#m12-table-of-contents)
 
 ## Lab: Read-Only Root FS {#m12-lab-read-only-root-fs}
 
@@ -8153,7 +8780,7 @@ podman run --rm --read-only \
 3) Run nginx with read-only root and appropriate tmpfs mounts:
 
 ```bash
-podman run --rm -p 10120:80 \
+podman run --rm -p 127.0.0.1:10120:80 \
   --read-only \
   --tmpfs /var/cache/nginx \
   --tmpfs /var/run \
@@ -8163,21 +8790,44 @@ podman run --rm -p 10120:80 \
 
 If it fails, read the error message — it is a map of which paths nginx needs to write. Add a targeted `--tmpfs` for each.
 
-4) Combine everything:
+4) Combine everything. The official `nginx` image starts as root, `chown`s its cache directories and then switches its workers to the `nginx` user. With only `NET_BIND_SERVICE` added back it stops at once:
+
+```text
+nginx: [emerg] chown("/var/cache/nginx/client_temp", 101) failed (1: Operation not permitted)
+```
+
+The better fix is an image that never needs root. `nginxinc/nginx-unprivileged` runs as UID 101 and listens on port 8080, so it needs no capabilities at all:
 
 ```bash
-podman run --rm -p 10120:80 \
+podman run --rm -p 127.0.0.1:10120:8080 \
   --read-only \
   --cap-drop=ALL \
-  --cap-add=NET_BIND_SERVICE \
+  --security-opt no-new-privileges \
+  --memory 128m \
+  --pids-limit 50 \
+  --tmpfs /tmp \
+  docker.io/nginxinc/nginx-unprivileged:stable  # non-root nginx on 8080: no capabilities needed
+```
+
+In a second terminal, `curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:10120/` prints `200`. This image keeps its PID file and caches under `/tmp`, so one tmpfs is enough.
+
+If you must keep the official image, add back exactly the capabilities its entrypoint uses:
+
+```bash
+podman run --rm -p 127.0.0.1:10120:80 \
+  --read-only \
+  --cap-drop=ALL \
+  --cap-add=NET_BIND_SERVICE,CHOWN,SETUID,SETGID \
   --security-opt no-new-privileges \
   --memory 128m \
   --pids-limit 50 \
   --tmpfs /var/cache/nginx \
   --tmpfs /var/run \
   --tmpfs /tmp \
-  docker.io/library/nginx:stable  # nginx still binds container port 80, so NET_BIND_SERVICE stays
+  docker.io/library/nginx:stable  # root master: binds 80, chowns caches, drops workers to uid 101
 ```
+
+Both were checked on Podman 6.1.4 and answer `200`. The first one has a smaller attack surface: no root process and no capabilities.
 
 ```mermaid
 flowchart TD
@@ -8196,7 +8846,7 @@ Debugging read-only failures:
 - Prefer small, targeted tmpfs mounts over giving up and removing `--read-only`.
 
 
-[^ Go to TOC](#m12-table-of-contents)
+[^ Back to TOC](#m12-table-of-contents)
 
 ## User Namespace and Non-Root Inside Container {#m12-user-namespace-and-non-root-inside-container}
 
@@ -8227,7 +8877,7 @@ podman run --rm docker.io/library/alpine:latest \
 ```
 
 
-[^ Go to TOC](#m12-table-of-contents)
+[^ Back to TOC](#m12-table-of-contents)
 
 ## SELinux (Fedora/RHEL) {#m12-selinux-fedorarhel}
 
@@ -8252,7 +8902,7 @@ graph LR
 **Practical rules:**
 
 - Prefer named volumes over bind mounts — volumes are automatically labelled correctly.
-- If you must use a bind mount, add `:Z` for private relabelling:
+- If you must use a bind mount (shown here for teaching; named volumes are preferred for services), add `:Z` for private relabelling:
   ```bash
   podman run --rm -v /host/data:/app/data:Z myimage  # :Z relabels for this container only
   ```
@@ -8272,7 +8922,7 @@ sudo ausearch -m avc -ts recent  # audit log is not readable rootless
 ```
 
 
-[^ Go to TOC](#m12-table-of-contents)
+[^ Back to TOC](#m12-table-of-contents)
 
 ## Seccomp Profiles {#m12-seccomp-profiles}
 
@@ -8294,7 +8944,7 @@ podman run --rm docker.io/library/alpine:latest \
 Expected: `Seccomp: 2`
 
 
-[^ Go to TOC](#m12-table-of-contents)
+[^ Back to TOC](#m12-table-of-contents)
 
 ## Image Trust (Practical) {#m12-image-trust-practical}
 
@@ -8325,8 +8975,8 @@ podman inspect --format='{{.Digest}}' docker.io/library/nginx:stable  # get dige
 
 | Base | Approximate size | Notes |
 |---|---|---|
-| `ubuntu:22.04` | ~70 MB | Many packages, large attack surface |
-| `debian:slim` | ~30 MB | Smaller, still apt available |
+| `ubuntu:24.04` | ~80 MB | Many packages, large attack surface |
+| `debian:trixie-slim` | ~30 MB | Smaller, still apt available |
 | `alpine:latest` | ~7 MB | musl libc, common for small images |
 | `ubi10-minimal` | ~30 MB | RHEL-based, supported by Red Hat |
 | `scratch` | 0 MB | No OS — statically compiled binaries only |
@@ -8336,7 +8986,7 @@ podman inspect --format='{{.Digest}}' docker.io/library/nginx:stable  # get dige
 - Prefer official images or your organization's curated base images.
 - Avoid running `curl | sh` installer scripts inside builds.
 - Use reproducible builds — identical inputs should produce identical digests.
-- Scan images for known CVEs (`trivy`, `grype`, `podman image scan` depending on availability).
+- Scan images for known CVEs with an external scanner such as `trivy` or `grype`, run as a container. Podman has no built-in scan command (there is no `podman image scan`).
 
 ```mermaid
 flowchart TD
@@ -8352,7 +9002,7 @@ flowchart TD
 ```
 
 
-[^ Go to TOC](#m12-table-of-contents)
+[^ Back to TOC](#m12-table-of-contents)
 
 ## Putting It Together: Hardened Run Template {#m12-putting-it-together-hardened-run-template}
 
@@ -8403,7 +9053,7 @@ WantedBy=default.target
 ```
 
 
-[^ Go to TOC](#m12-table-of-contents)
+[^ Back to TOC](#m12-table-of-contents)
 
 ## Checkpoint {#m12-checkpoint}
 
@@ -8414,7 +9064,7 @@ WantedBy=default.target
 - You can make a service run read-only, or explain exactly why it cannot.
 
 
-[^ Go to TOC](#m12-table-of-contents)
+[^ Back to TOC](#m12-table-of-contents)
 
 ## Quick Quiz {#m12-quick-quiz}
 
@@ -8431,21 +9081,23 @@ WantedBy=default.target
 6) Your app needs to bind port 80. You've dropped all capabilities. What single capability must you add back?
 
 
-[^ Go to TOC](#m12-table-of-contents)
+[^ Back to TOC](#m12-table-of-contents)
 
 ## Further Reading {#m12-further-reading}
 
 - Linux capabilities (man7): https://man7.org/linux/man-pages/man7/capabilities.7.html
 - `seccomp(2)` (man7): https://man7.org/linux/man-pages/man2/seccomp.2.html
-- SELinux with containers (RHEL docs): https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_selinux/assembly_using-selinux-with-containers_using-selinux
+- SELinux with containers (RHEL docs): https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/using_selinux/index
 - Podman security docs: https://github.com/containers/podman/blob/main/docs/tutorials/security.md
 - Rootless containers (rootlesscontainers.org): https://rootlesscontainers.org/
 - Trivy image scanner: https://aquasecurity.github.io/trivy/
 
 
-[^ Go to TOC](#m12-table-of-contents)
+[^ Back to TOC](#m12-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -8459,19 +9111,61 @@ WantedBy=default.target
 
 - [Learning Goals](#m13-learning-goals)
 - [Minimum Path (If You Are Short on Time)](#m13-minimum-path-if-you-are-short-on-time)
-- [1  The Debug Loop (Mental Model)](#m13-1-the-debug-loop-mental-model)
-- [2  Container State and Lifecycle Commands](#m13-2-container-state-and-lifecycle-commands)
-- [3  Reading Logs](#m13-3-reading-logs)
-- [4  Deep Inspection with `podman inspect`](#m13-4-deep-inspection-with-podman-inspect)
-- [5  Interactive Debugging](#m13-5-interactive-debugging)
-- [6  Events and Timeline](#m13-6-events-and-timeline)
-- [7  Resource Monitoring](#m13-7-resource-monitoring)
-- [8  Networking Troubleshooting](#m13-8-networking-troubleshooting)
-- [9  Storage Troubleshooting](#m13-9-storage-troubleshooting)
-- [10  systemd and Quadlet Troubleshooting](#m13-10-systemd-and-quadlet-troubleshooting)
-- [11  SELinux Troubleshooting](#m13-11-selinux-troubleshooting)
-- [12  Failure Drills (Do These in Practice)](#m13-12-failure-drills-do-these-in-practice)
-- [13  Recovery Playbooks](#m13-13-recovery-playbooks)
+- [1 The Debug Loop (Mental Model)](#m13-1-the-debug-loop-mental-model)
+  - [1.1 The Four Steps](#m13-11-the-four-steps)
+- [2 Container State and Lifecycle Commands](#m13-2-container-state-and-lifecycle-commands)
+  - [2.1 Exit Codes Matter](#m13-21-exit-codes-matter)
+  - [2.2 Container State Transitions](#m13-22-container-state-transitions)
+  - [2.3 Useful State Commands](#m13-23-useful-state-commands)
+- [3 Reading Logs](#m13-3-reading-logs)
+  - [3.1 Basic Log Commands](#m13-31-basic-log-commands)
+  - [3.2 Multiple Containers (Quick Scan)](#m13-32-multiple-containers-quick-scan)
+  - [3.3 When the Container Is Gone](#m13-33-when-the-container-is-gone)
+  - [3.4 Log Verbosity Tricks](#m13-34-log-verbosity-tricks)
+- [4 Deep Inspection with `podman inspect`](#m13-4-deep-inspection-with-podman-inspect)
+  - [4.1 Full Dump](#m13-41-full-dump)
+  - [4.2 Targeted Extractions](#m13-42-targeted-extractions)
+  - [4.3 Image Inspection](#m13-43-image-inspection)
+- [5 Interactive Debugging](#m13-5-interactive-debugging)
+  - [5.1 Exec Into a Running Container](#m13-51-exec-into-a-running-container)
+  - [5.2 Debug a Failing Container (Override Entrypoint)](#m13-52-debug-a-failing-container-override-entrypoint)
+  - [5.3 Debug with a Sidecar on the Same Network](#m13-53-debug-with-a-sidecar-on-the-same-network)
+  - [5.4 netshoot — When You Need More Tools](#m13-54-netshoot--when-you-need-more-tools)
+- [6 Events and Timeline](#m13-6-events-and-timeline)
+- [7 Resource Monitoring](#m13-7-resource-monitoring)
+  - [7.1 Live Stats](#m13-71-live-stats)
+  - [7.2 Process Table](#m13-72-process-table)
+  - [7.3 Disk Usage Summary](#m13-73-disk-usage-summary)
+  - [7.4 OOM Kills](#m13-74-oom-kills)
+- [8 Networking Troubleshooting](#m13-8-networking-troubleshooting)
+  - [8.1 Checklist: Container Cannot Reach Another by Name](#m13-81-checklist-container-cannot-reach-another-by-name)
+  - [8.2 Checklist: Port Reachable from Host](#m13-82-checklist-port-reachable-from-host)
+  - [8.3 Checklist: Container Cannot Reach the Internet](#m13-83-checklist-container-cannot-reach-the-internet)
+- [9 Storage Troubleshooting](#m13-9-storage-troubleshooting)
+  - [9.1 Checklist: Permission Denied on a Volume](#m13-91-checklist-permission-denied-on-a-volume)
+  - [9.2 Checklist: Volume Data Missing After Restart](#m13-92-checklist-volume-data-missing-after-restart)
+  - [9.3 Volume Disk Usage](#m13-93-volume-disk-usage)
+- [10 systemd and Quadlet Troubleshooting](#m13-10-systemd-and-quadlet-troubleshooting)
+  - [10.1 The Three Commands You Always Need](#m13-101-the-three-commands-you-always-need)
+  - [10.2 Quadlet Unit Errors](#m13-102-quadlet-unit-errors)
+  - [10.3 Dependency Failures](#m13-103-dependency-failures)
+  - [10.4 Service Does Not Start at Boot](#m13-104-service-does-not-start-at-boot)
+  - [10.5 Common Quadlet Troubleshooting Flow](#m13-105-common-quadlet-troubleshooting-flow)
+- [11 SELinux Troubleshooting](#m13-11-selinux-troubleshooting)
+  - [11.1 Most Common Symptom](#m13-111-most-common-symptom)
+  - [11.2 Check the Denial](#m13-112-check-the-denial)
+  - [11.3 The `:Z` Fix for Bind Mounts](#m13-113-the-z-fix-for-bind-mounts)
+  - [11.4 Check Current Labels](#m13-114-check-current-labels)
+  - [11.5 When in Doubt: Prefer Named Volumes](#m13-115-when-in-doubt-prefer-named-volumes)
+- [12 Failure Drills (Do These in Practice)](#m13-12-failure-drills-do-these-in-practice)
+  - [Drill 1 — Port Conflict](#m13-drill-1--port-conflict)
+  - [Drill 2 — Bad Command (Immediate Exit)](#m13-drill-2--bad-command-immediate-exit)
+  - [Drill 3 — DNS Failure (Wrong Network)](#m13-drill-3--dns-failure-wrong-network)
+  - [Drill 4 — Permission Denied on Volume](#m13-drill-4--permission-denied-on-volume)
+- [13 Recovery Playbooks](#m13-13-recovery-playbooks)
+  - [Playbook: Service Not Starting](#m13-playbook-service-not-starting)
+  - [Playbook: Service Crashing in a Loop](#m13-playbook-service-crashing-in-a-loop)
+  - [Playbook: Data Volume Issue](#m13-playbook-data-volume-issue)
 - [Checkpoint](#m13-checkpoint)
 - [Quick Quiz](#m13-quick-quiz)
 - [Further Reading](#m13-further-reading)
@@ -8481,7 +9175,7 @@ This module is about turning "it doesn't work" into a short, repeatable checklis
 ---
 
 
-[^ Go to TOC](#m13-table-of-contents)
+[^ Back to TOC](#m13-table-of-contents)
 
 ## Learning Goals {#m13-learning-goals}
 
@@ -8496,7 +9190,7 @@ By the end of this module you will be able to:
 - Build repeatable recovery playbooks for common incidents.
 
 
-[^ Go to TOC](#m13-table-of-contents)
+[^ Back to TOC](#m13-table-of-contents)
 
 ## Minimum Path (If You Are Short on Time) {#m13-minimum-path-if-you-are-short-on-time}
 
@@ -8507,7 +9201,7 @@ By the end of this module you will be able to:
 ---
 
 
-[^ Go to TOC](#m13-table-of-contents)
+[^ Back to TOC](#m13-table-of-contents)
 
 ## 1 The Debug Loop (Mental Model) {#m13-1-the-debug-loop-mental-model}
 
@@ -8567,7 +9261,7 @@ podman run --rm -it --entrypoint sh <image>  # bypass the app entrypoint
 ---
 
 
-[^ Go to TOC](#m13-table-of-contents)
+[^ Back to TOC](#m13-table-of-contents)
 
 ## 2 Container State and Lifecycle Commands {#m13-2-container-state-and-lifecycle-commands}
 
@@ -8615,7 +9309,7 @@ podman ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"  # custom table
 ---
 
 
-[^ Go to TOC](#m13-table-of-contents)
+[^ Back to TOC](#m13-table-of-contents)
 
 ## 3 Reading Logs {#m13-3-reading-logs}
 
@@ -8658,7 +9352,7 @@ podman run --rm -e DEBUG=1 <image>  # enable debug logging if app supports it
 ---
 
 
-[^ Go to TOC](#m13-table-of-contents)
+[^ Back to TOC](#m13-table-of-contents)
 
 ## 4 Deep Inspection with `podman inspect` {#m13-4-deep-inspection-with-podman-inspect}
 
@@ -8704,7 +9398,7 @@ podman image inspect <image>:<tag> --format '{{.Os}}/{{.Architecture}}'  # check
 ---
 
 
-[^ Go to TOC](#m13-table-of-contents)
+[^ Back to TOC](#m13-table-of-contents)
 
 ## 5 Interactive Debugging {#m13-5-interactive-debugging}
 
@@ -8748,7 +9442,7 @@ podman run --rm -it --network <net> docker.io/nicolaka/netshoot:latest  # networ
 ---
 
 
-[^ Go to TOC](#m13-table-of-contents)
+[^ Back to TOC](#m13-table-of-contents)
 
 ## 6 Events and Timeline {#m13-6-events-and-timeline}
 
@@ -8772,7 +9466,7 @@ podman events --filter container=<name> --filter event=die --since 24h  # find c
 ---
 
 
-[^ Go to TOC](#m13-table-of-contents)
+[^ Back to TOC](#m13-table-of-contents)
 
 ## 7 Resource Monitoring {#m13-7-resource-monitoring}
 
@@ -8812,7 +9506,7 @@ Remedy: add `--memory` limit or fix a memory leak.
 ---
 
 
-[^ Go to TOC](#m13-table-of-contents)
+[^ Back to TOC](#m13-table-of-contents)
 
 ## 8 Networking Troubleshooting {#m13-8-networking-troubleshooting}
 
@@ -8844,6 +9538,10 @@ podman network inspect <net> --format '{{.DNSEnabled}}'  # check DNS flag
 podman run --rm --network <net> docker.io/library/alpine:latest sh -lc 'getent hosts <target>'  # test DNS
 ```
 
+Containers on **two different** user-defined networks cannot reach each other at all, by name or by IP. Connect one container to both networks (`podman network connect`), or put both on one network.
+
+> **Changed in Podman 6:** bridge networks are isolated from each other by default (`isolate=strict`). On Podman 5.x, two containers on different networks could reach each other by IP. Checked on 6.1.4: a `wget` by IP from a container on another network times out, and creating only the client's network with `--opt isolate=false` does not help, because the isolation rules of the target network still drop the traffic. See [Appendix 95](95-podman-6-changes.md).
+
 ### 8.2 Checklist: Port Reachable from Host {#m13-82-checklist-port-reachable-from-host}
 
 ```bash
@@ -8856,10 +9554,19 @@ podman exec <name> cat /proc/net/tcp  # portable; ss is often missing
 # Is the host binding correct (0.0.0.0 vs 127.0.0.1)?
 podman inspect <name> --format '{{json .NetworkSettings.Ports}}'  # check HostIp field
 
-# Is the host firewall blocking?
-sudo firewall-cmd --list-all   # firewalld rules
-sudo nft list ruleset          # nftables rules
+# Rootless bridge networks: netavark's port-forwarding rules live in the
+# rootless network namespace, not in the host's ruleset
+podman unshare --rootless-netns nft list ruleset   # look for "table inet netavark" and your port
+
+# Is the host firewall blocking access from other machines?
+sudo firewall-cmd --list-all   # firewalld rules (host)
 ```
+
+`podman unshare --rootless-netns nft list ruleset` shows rules only while at least one container on a user-defined bridge network is running. A container on the default rootless network (pasta) has no netavark rules: pasta itself listens on the host port.
+
+> **Changed in Podman 6:** netavark writes **nftables** rules only; the iptables backend is gone, so `iptables -L` shows nothing useful. See [Appendix 95](95-podman-6-changes.md).
+
+> **Podman 5.x:** netavark may still use iptables. Use `podman unshare --rootless-netns iptables -t nat -L -n` if the nft command shows no `netavark` table.
 
 ### 8.3 Checklist: Container Cannot Reach the Internet {#m13-83-checklist-container-cannot-reach-the-internet}
 
@@ -8880,7 +9587,7 @@ podman exec <name> cat /etc/resolv.conf  # view DNS config
 ---
 
 
-[^ Go to TOC](#m13-table-of-contents)
+[^ Back to TOC](#m13-table-of-contents)
 
 ## 9 Storage Troubleshooting {#m13-9-storage-troubleshooting}
 
@@ -8930,7 +9637,7 @@ podman volume inspect <volname> --format '{{.Mountpoint}}'  # find physical path
 ---
 
 
-[^ Go to TOC](#m13-table-of-contents)
+[^ Back to TOC](#m13-table-of-contents)
 
 ## 10 systemd and Quadlet Troubleshooting {#m13-10-systemd-and-quadlet-troubleshooting}
 
@@ -8949,11 +9656,21 @@ systemctl --user daemon-reload && systemctl --user restart <service>  # apply un
 
 ### 10.2 Quadlet Unit Errors {#m13-102-quadlet-unit-errors}
 
-Quadlet translates `.container`, `.network`, `.volume`, `.kube` files into systemd units. If it fails silently, run:
+Quadlet translates `.container`, `.pod`, `.network`, `.volume`, `.kube`, `.image`, `.build` and `.artifact` files into systemd units. If a unit is missing after `daemon-reload`, run the user generator by hand:
 
 ```bash
-/usr/lib/systemd/system-generators/podman-system-generator --user --dryrun  # same dry-run as Module 11
+/usr/lib/systemd/user-generators/podman-user-generator --dryrun  # same dry-run as Module 11
 ```
+
+It prints every generated unit and, for each file it cannot convert, an error that names the file and the problem, then exits with code 1. Example from Podman 6.1.4:
+
+```text
+quadlet-generator[1054162]: converting "bad.container": unsupported key 'BogusKey' in group 'Container' in /home/you/.config/containers/systemd/bad.container
+quadlet-generator[1054162]: converting "noimg.container": no Image or Rootfs key specified
+quadlet-generator[1054162]: processing encountered some errors
+```
+
+> **Changed in Podman 6:** since 6.1 the generator writes its errors to stderr as well as to the kernel log, so the dry run shows them directly. See [Appendix 95](95-podman-6-changes.md).
 
 Do not pass `~/.config/containers/systemd` as the generator's output directory. That path is the source of your unit files. The command above prints the generated units and does not write them there.
 
@@ -9005,7 +9722,7 @@ flowchart TD
 ---
 
 
-[^ Go to TOC](#m13-table-of-contents)
+[^ Back to TOC](#m13-table-of-contents)
 
 ## 11 SELinux Troubleshooting {#m13-11-selinux-troubleshooting}
 
@@ -9018,13 +9735,13 @@ A container exits with `permission denied` even though Unix permissions look cor
 ### 11.2 Check the Denial {#m13-112-check-the-denial}
 
 ```bash
-sudo ausearch -m avc -ts recent | tail -30  # show recent SELinux denials
-sudo journalctl -k --grep avc | tail -30    # kernel AVC denials
+sudo ausearch -m avc -ts recent | tail -30   # recent SELinux denials from the audit log
+sudo ausearch -m avc -ts recent -c nginx     # only denials for one command name
 ```
 
 ### 11.3 The `:Z` Fix for Bind Mounts {#m13-113-the-z-fix-for-bind-mounts}
 
-For bind mounts (host paths mounted into containers), SELinux requires the correct label:
+For bind mounts (host paths mounted into containers; shown here for teaching, named volumes are preferred for services), SELinux requires the correct label:
 
 ```bash
 # Apply private label (owned by this one container only)
@@ -9050,7 +9767,7 @@ Named volumes (`podman volume create`) are managed by Podman and automatically r
 ---
 
 
-[^ Go to TOC](#m13-table-of-contents)
+[^ Back to TOC](#m13-table-of-contents)
 
 ## 12 Failure Drills (Do These in Practice) {#m13-12-failure-drills-do-these-in-practice}
 
@@ -9062,19 +9779,30 @@ Do these deliberately. Running scenarios on purpose makes you significantly fast
 # Start a service on 10120
 podman run -d --name svc1 -p 10120:80 docker.io/library/nginx:stable  # start first service
 
-# Try to start a second on the same port. The client fails before a container named svc2 exists.
+# Try to start a second on the same port
 podman run -d --name svc2 -p 10120:80 docker.io/library/nginx:stable
 
-# Read the podman run error above. podman logs svc2 has nothing to show.
+# svc2 was created, but it never started
+podman ps -a --filter name=svc2 --format '{{.Names}} {{.Status}}'  # svc2 Created
 
-# Fix: change port
+# The same command again fails for a different reason: the name is taken
+podman run -d --name svc2 -p 10121:80 docker.io/library/nginx:stable
+
+# Fix: remove the failed container (or add --replace) and use a free port
+podman rm -f svc2
 podman run -d --name svc2 -p 10121:80 docker.io/library/nginx:stable  # use different port
 
 # Cleanup
 podman rm -f svc1 svc2  # cleanup
 ```
 
-Expected observation: Podman reports `address already in use` or similar.
+Expected observation (Podman 6.1.4, rootless):
+
+- The second `podman run` exits with code 126 and `Error: pasta failed with exit code 1: ... Listen failed for HOST TCP port .../10120: Address already in use`.
+- `podman ps -a` lists `svc2` as **Created**. `podman logs svc2` is empty because the process never ran.
+- The retry with a new port fails with `the container name "svc2" is already in use ... You have to remove that container to be able to reuse that name ... or use --replace`.
+
+`podman run -d --replace --name svc2 -p 10121:80 ...` removes the old `svc2` and creates a new one in one step.
 
 ### Drill 2 — Bad Command (Immediate Exit) {#m13-drill-2--bad-command-immediate-exit}
 
@@ -9133,7 +9861,7 @@ podman volume rm drill-vol  # cleanup
 ---
 
 
-[^ Go to TOC](#m13-table-of-contents)
+[^ Back to TOC](#m13-table-of-contents)
 
 ## 13 Recovery Playbooks {#m13-13-recovery-playbooks}
 
@@ -9168,7 +9896,7 @@ Keep short, tested playbooks for common incidents. Copy these and adapt to your 
 ---
 
 
-[^ Go to TOC](#m13-table-of-contents)
+[^ Back to TOC](#m13-table-of-contents)
 
 ## Checkpoint {#m13-checkpoint}
 
@@ -9183,7 +9911,7 @@ You should be able to answer the following without looking at commands:
 - How do you find the crash timestamp of a container that already restarted?
 
 
-[^ Go to TOC](#m13-table-of-contents)
+[^ Back to TOC](#m13-table-of-contents)
 
 ## Quick Quiz {#m13-quick-quiz}
 
@@ -9200,7 +9928,7 @@ You should be able to answer the following without looking at commands:
 6. A volume write fails with `permission denied`. You confirm SELinux is not the issue and Unix permissions look correct. What else could cause this?
 
 
-[^ Go to TOC](#m13-table-of-contents)
+[^ Back to TOC](#m13-table-of-contents)
 
 ## Further Reading {#m13-further-reading}
 
@@ -9209,13 +9937,15 @@ You should be able to answer the following without looking at commands:
 - `podman-inspect(1)`: https://docs.podman.io/en/latest/markdown/podman-inspect.1.html
 - systemd journalctl: https://www.freedesktop.org/software/systemd/man/latest/journalctl.html
 - `systemd-analyze(1)` (verify, generators): https://www.freedesktop.org/software/systemd/man/latest/systemd-analyze.html
-- SELinux container troubleshooting: https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_selinux/index
+- SELinux container troubleshooting: https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/using_selinux/index
 - netshoot debug image: https://github.com/nicolaka/netshoot
 
 
-[^ Go to TOC](#m13-table-of-contents)
+[^ Back to TOC](#m13-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -9245,7 +9975,7 @@ You should be able to answer the following without looking at commands:
 Auto-updates can be useful, but they are a policy decision — not a default.
 
 
-[^ Go to TOC](#m14-table-of-contents)
+[^ Back to TOC](#m14-table-of-contents)
 
 ## Learning Goals {#m14-learning-goals}
 
@@ -9257,7 +9987,7 @@ Auto-updates can be useful, but they are a policy decision — not a default.
 - Know the routine maintenance tasks for a Podman host.
 
 
-[^ Go to TOC](#m14-table-of-contents)
+[^ Back to TOC](#m14-table-of-contents)
 
 ## What Auto-Update Is {#m14-what-auto-update-is}
 
@@ -9289,7 +10019,7 @@ What it **cannot** do by itself:
 - Drain connections before restarting.
 
 
-[^ Go to TOC](#m14-table-of-contents)
+[^ Back to TOC](#m14-table-of-contents)
 
 ## How It Works — Internals {#m14-how-it-works--internals}
 
@@ -9297,7 +10027,7 @@ When `podman auto-update` detects a new image and restarts a unit:
 
 1. It pulls the new image and records the old image digest.
 2. It calls `systemctl restart <unit>` — the unit stops the old container and starts a new one with the new image.
-3. If the unit has `Notify=healthy` and you passed `--rollback`, systemd stays in `starting` until the healthcheck passes.
+3. If the unit has `Notify=healthy` and you passed `--rollback`, systemd keeps the unit in `activating` until the healthcheck passes.
 4. If the healthcheck never passes, the start fails and auto-update reverts to the old image and restarts. Without `Notify=healthy`, systemd marks the unit started and nothing rolls back.
 
 The unit must be a Quadlet-generated service for this to work. Auto-update does not manage containers started with bare `podman run`.
@@ -9317,7 +10047,7 @@ sequenceDiagram
     AU->>systemd: systemctl restart myapp.service
     systemd->>Container: stop old container
     systemd->>Container: start new container (new image)
-    Note over systemd: Notify=healthy keeps the unit starting
+    Note over systemd: Notify=healthy keeps the unit activating
     alt healthcheck passes
         systemd->>AU: unit is ready
         AU->>AU: update complete
@@ -9328,7 +10058,7 @@ sequenceDiagram
 ```
 
 
-[^ Go to TOC](#m14-table-of-contents)
+[^ Back to TOC](#m14-table-of-contents)
 
 ## Tags, Digests, and Policy {#m14-tags-digests-and-policy}
 
@@ -9358,7 +10088,7 @@ flowchart LR
 In regulated or production environments, **digest pinning is the default**. Auto-update with tags is an operational choice that requires monitoring, rollback readiness, and health checks.
 
 
-[^ Go to TOC](#m14-table-of-contents)
+[^ Back to TOC](#m14-table-of-contents)
 
 ## The io.containers.autoupdate Label {#m14-the-iocontainersautoupdate-label}
 
@@ -9388,7 +10118,7 @@ Possible values:
 For the `local` policy, this is useful when you build images locally with a CI step and want systemd to restart on a new local build.
 
 
-[^ Go to TOC](#m14-table-of-contents)
+[^ Back to TOC](#m14-table-of-contents)
 
 ## Lab: Enable Registry Auto-Update (Single Service) {#m14-lab-enable-registry-auto-update-single-service}
 
@@ -9399,12 +10129,13 @@ Use the provided example unit:
 **Step 1: Install the unit:**
 
 ```bash
-mkdir -p ~/.config/containers/systemd                                          # ensure path exists
-cp examples/quadlet/autoupdate-nginx.container ~/.config/containers/systemd/  # install unit
-systemctl --user daemon-reload                                                 # regenerate units
-systemctl --user start autoupdate-nginx.service                                # start service
+podman quadlet install examples/quadlet/autoupdate-nginx.container             # copy to ~/.config/containers/systemd/ + daemon-reload
+systemctl --user start autoupdate-nginx.service                                # start service (waits for the first healthy check)
 systemctl --user status autoupdate-nginx.service                               # verify running
+curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:10123/               # expect 200
 ```
+
+Manual alternative (or Podman 5.5 and older): `cp examples/quadlet/autoupdate-nginx.container ~/.config/containers/systemd/ && systemctl --user daemon-reload`.
 
 **Step 2: Inspect the label on the running container:**
 
@@ -9446,18 +10177,17 @@ If present, you can enable it to run auto-update on a schedule.
 
 ```bash
 systemctl --user stop autoupdate-nginx.service                                         # stop
-rm -f ~/.config/containers/systemd/autoupdate-nginx.container                         # remove unit
-systemctl --user daemon-reload                                                         # remove generated service
+podman quadlet rm autoupdate-nginx.container                                           # remove unit + daemon-reload
 ```
 
 
-[^ Go to TOC](#m14-table-of-contents)
+[^ Back to TOC](#m14-table-of-contents)
 
 ## Healthchecks and Auto-Rollback {#m14-healthchecks-and-auto-rollback}
 
 `podman auto-update` rolls back when the **systemd start fails**. `--rollback` defaults to true. A `HealthCmd=` alone does not fail the start: with the default notify mode, systemd marks the service started when the container process starts, and a later healthcheck failure does not roll the image back.
 
-The bridge is Quadlet `Notify=healthy`. The dry-run turns that into `--sdnotify=healthy`, so the unit stays `starting` until the healthcheck passes. If it never passes, the start fails and auto-update restores the previous image.
+The bridge is Quadlet `Notify=healthy`. The dry-run turns that into `--sdnotify=healthy`, so the unit stays `activating` until the healthcheck passes. If it never passes, the start fails and auto-update restores the previous image.
 
 `HealthCmd` is passed to `/bin/sh -c`. Do not prefix `CMD-SHELL`. The official nginx image has no `curl`. It does have bash, and bash can open `/dev/tcp`.
 
@@ -9471,7 +10201,15 @@ HealthTimeout=3s
 HealthRetries=3
 HealthStartPeriod=5s
 Notify=healthy
+HealthOnFailure=kill
+
+[Service]
+TimeoutStartSec=300
 ```
+
+`Notify=healthy` alone has a gap. While the unit is starting, a failing healthcheck only marks the container `unhealthy`; the container keeps running, so systemd keeps waiting until `TimeoutStartSec=` runs out. With the old example value of 900 seconds, a bad image held the unit in `activating` for 15 minutes before the rollback began.
+
+`HealthOnFailure=kill` closes the gap: once the container turns unhealthy (here after the 5 s start period plus 3 failed checks 10 s apart, about 40 s), Podman kills it, the start fails at once, and auto-update rolls back. `TimeoutStartSec=300` is still needed as an upper bound, because the first start also pulls the image. Other `HealthOnFailure=` values are `none` (the default), `restart` and `stop`.
 
 **Running auto-update with rollback** (already the default; the flag makes it explicit):
 
@@ -9489,7 +10227,7 @@ journalctl --user -b -n 100 --no-pager | grep -i autoupdate  # look for auto-upd
 ```
 
 
-[^ Go to TOC](#m14-table-of-contents)
+[^ Back to TOC](#m14-table-of-contents)
 
 ## Automating Auto-Update with a systemd Timer {#m14-automating-auto-update-with-a-systemd-timer}
 
@@ -9504,7 +10242,7 @@ systemctl --user list-timers podman-auto-update.timer
 Rollback still depends on `Notify=healthy` on each container unit you want rolled back. The timer does not add that for you.
 
 
-[^ Go to TOC](#m14-table-of-contents)
+[^ Back to TOC](#m14-table-of-contents)
 
 ## Rollback Plan (Required If You Auto-Update) {#m14-rollback-plan-required-if-you-auto-update}
 
@@ -9546,7 +10284,7 @@ systemctl --user daemon-reload && systemctl --user restart myapp.service
 ```
 
 
-[^ Go to TOC](#m14-table-of-contents)
+[^ Back to TOC](#m14-table-of-contents)
 
 ## Safe Rollout Rules {#m14-safe-rollout-rules}
 
@@ -9560,7 +10298,7 @@ systemctl --user daemon-reload && systemctl --user restart myapp.service
 Treat auto-update as an **operational feature**, not a convenience hack.
 
 
-[^ Go to TOC](#m14-table-of-contents)
+[^ Back to TOC](#m14-table-of-contents)
 
 ## Routine Maintenance Tasks {#m14-routine-maintenance-tasks}
 
@@ -9610,7 +10348,7 @@ podman system df  # show disk usage by images, containers, volumes
 | `podman volume prune` | Manual only | High — DATA LOSS |
 
 
-[^ Go to TOC](#m14-table-of-contents)
+[^ Back to TOC](#m14-table-of-contents)
 
 ## Checkpoint {#m14-checkpoint}
 
@@ -9622,7 +10360,7 @@ podman system df  # show disk usage by images, containers, volumes
 - You know the routine maintenance commands (`image prune`, `container prune`, `system df`).
 
 
-[^ Go to TOC](#m14-table-of-contents)
+[^ Back to TOC](#m14-table-of-contents)
 
 ## Quick Quiz {#m14-quick-quiz}
 
@@ -9639,7 +10377,7 @@ podman system df  # show disk usage by images, containers, volumes
 6) A container is restarting every 30 seconds. How do you tell if this is caused by auto-update or a bad restart policy?
 
 
-[^ Go to TOC](#m14-table-of-contents)
+[^ Back to TOC](#m14-table-of-contents)
 
 ## Further Reading {#m14-further-reading}
 
@@ -9649,9 +10387,11 @@ podman system df  # show disk usage by images, containers, volumes
 - `podman-system-prune(1)`: https://docs.podman.io/en/latest/markdown/podman-system-prune.1.html
 
 
-[^ Go to TOC](#m14-table-of-contents)
+[^ Back to TOC](#m14-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -9668,11 +10408,31 @@ podman system df  # show disk usage by images, containers, volumes
 - [Deliverables](#m80-deliverables)
 - [Architecture Overview](#m80-architecture-overview)
 - [Build It](#m80-build-it)
+  - [Step 1 — Create the DB Root Password Secret](#m80-step-1--create-the-db-root-password-secret)
+  - [Step 2 — Install Quadlet Units](#m80-step-2--install-quadlet-units)
+  - [Step 3 — Enable Linger (Boot Start Without Login)](#m80-step-3--enable-linger-boot-start-without-login)
+  - [Step 4 — Start Services](#m80-step-4--start-services)
+  - [Step 5 — Validate](#m80-step-5--validate)
 - [First Data (Required)](#m80-first-data-required)
 - [Optional: Scheduled Backups](#m80-optional-scheduled-backups)
 - [Backup and Restore (Required)](#m80-backup-and-restore-required)
+  - [The Backup Lifecycle](#m80-the-backup-lifecycle)
+  - [Backup (Manual)](#m80-backup-manual)
+  - [Restore (Manual)](#m80-restore-manual)
+  - [Testing Restore on a Clean Volume (Advanced)](#m80-testing-restore-on-a-clean-volume-advanced)
 - [Upgrade and Rollback (Required)](#m80-upgrade-and-rollback-required)
+  - [The Upgrade/Rollback Lifecycle](#m80-the-upgraderollback-lifecycle)
+  - [Record Current Image Digests (Before Any Upgrade)](#m80-record-current-image-digests-before-any-upgrade)
+  - [Pin by Digest in Quadlet Units](#m80-pin-by-digest-in-quadlet-units)
+  - [Rollback](#m80-rollback)
 - [Password Rotation (Required)](#m80-password-rotation-required)
+  - [Rotation Flow](#m80-rotation-flow)
+  - [Step 1 — Create New Secret](#m80-step-1--create-new-secret)
+  - [Step 2 — Change the Password in MariaDB (While Old One Is Still Active)](#m80-step-2--change-the-password-in-mariadb-while-old-one-is-still-active)
+  - [Step 3 — Update Both Quadlet Units to Reference the New Secret](#m80-step-3--update-both-quadlet-units-to-reference-the-new-secret)
+  - [Step 4 — Reload and Restart](#m80-step-4--reload-and-restart)
+  - [Step 5 — Verify Login with New Secret](#m80-step-5--verify-login-with-new-secret)
+  - [Step 6 — Remove Old Secret Only After Verification](#m80-step-6--remove-old-secret-only-after-verification)
 - [Operations Runbook](#m80-operations-runbook)
 - [Notes](#m80-notes)
 - [Checkpoint](#m80-checkpoint)
@@ -9684,7 +10444,7 @@ This capstone focuses on **operational excellence**, not app development. You ha
 ---
 
 
-[^ Go to TOC](#m80-table-of-contents)
+[^ Back to TOC](#m80-table-of-contents)
 
 ## Goal {#m80-goal}
 
@@ -9704,17 +10464,17 @@ Run a small stack as rootless systemd user services (Quadlet-first) that:
 - DB has **no published host ports**.
 
 
-[^ Go to TOC](#m80-table-of-contents)
+[^ Back to TOC](#m80-table-of-contents)
 
 ## Reference Stack {#m80-reference-stack}
 
-- **DB**: MariaDB 11 — stateful, password-protected, no published ports
+- **DB**: MariaDB 11.8 (LTS) — stateful, password-protected, no published ports
 - **UI**: Adminer — web DB admin, published to localhost only
 
 This gives you a realistic stateful service without writing any application code. Every pattern here applies directly to production app stacks.
 
 
-[^ Go to TOC](#m80-table-of-contents)
+[^ Back to TOC](#m80-table-of-contents)
 
 ## Deliverables {#m80-deliverables}
 
@@ -9736,7 +10496,7 @@ At the end of this capstone you should have:
 - Rollback procedure (restore previous digest -> reload -> restart)
 
 
-[^ Go to TOC](#m80-table-of-contents)
+[^ Back to TOC](#m80-table-of-contents)
 
 ## Architecture Overview {#m80-architecture-overview}
 
@@ -9778,7 +10538,7 @@ Key design decisions:
 - The shipped units start on tags. The upgrade section records digests with `podman image inspect` and pins `Image=` before you change anything.
 
 
-[^ Go to TOC](#m80-table-of-contents)
+[^ Back to TOC](#m80-table-of-contents)
 
 ## Build It {#m80-build-it}
 
@@ -9810,15 +10570,35 @@ podman secret ls  # list secrets
 
 ### Step 2 — Install Quadlet Units {#m80-step-2--install-quadlet-units}
 
+Install all six units as one application named `capstone`. `podman quadlet install` takes one Quadlet file (plus non-Quadlet extras) or a whole directory, so stage the six units in a temporary directory and install that. Podman copies them to `~/.config/containers/systemd/capstone/` and runs `systemctl --user daemon-reload`:
+
+```bash
+stage=$(mktemp -d)
+cp examples/quadlet/capnet.network \
+   examples/quadlet/mariadb-data.volume \
+   examples/quadlet/cap-backups.volume \
+   examples/quadlet/cap-mariadb.container \
+   examples/quadlet/cap-adminer.container \
+   examples/quadlet/cap-backup.container "$stage"/
+podman quadlet install --application capstone "$stage"   # a directory needs --application
+rm -rf "$stage"
+podman quadlet list   # six units with APPLICATION capstone
+```
+
+To change a unit later, edit the file in the repo and reinstall it with `podman quadlet install --replace --application capstone <file>`, or edit the installed copy under `~/.config/containers/systemd/capstone/` and run `systemctl --user daemon-reload`.
+
+Manual way (Podman 5.5 and older, or if you prefer it):
+
 ```bash
 mkdir -p ~/.config/containers/systemd  # create Quadlet unit directory
-cp examples/quadlet/capnet.network ~/.config/containers/systemd/  # copy network unit
-cp examples/quadlet/mariadb-data.volume ~/.config/containers/systemd/  # copy DB volume unit
-cp examples/quadlet/cap-backups.volume ~/.config/containers/systemd/  # copy backup volume unit
-cp examples/quadlet/cap-mariadb.container ~/.config/containers/systemd/  # copy DB container unit
-cp examples/quadlet/cap-adminer.container ~/.config/containers/systemd/  # copy UI container unit
-cp examples/quadlet/cap-backup.container ~/.config/containers/systemd/  # required backup job
+cp examples/quadlet/capnet.network examples/quadlet/mariadb-data.volume \
+   examples/quadlet/cap-backups.volume examples/quadlet/cap-mariadb.container \
+   examples/quadlet/cap-adminer.container examples/quadlet/cap-backup.container \
+   ~/.config/containers/systemd/
+systemctl --user daemon-reload
 ```
+
+> **Podman 5.x:** `podman quadlet install` exists from 5.6. See [Module 11](11-quadlet.md#installing-units-podman-quadlet-or-cp) and [Appendix 95](95-podman-6-changes.md).
 
 ### Step 3 — Enable Linger (Boot Start Without Login) {#m80-step-3--enable-linger-boot-start-without-login}
 
@@ -9835,10 +10615,11 @@ loginctl show-user "$USER" | grep Linger  # should show Linger=yes
 ### Step 4 — Start Services {#m80-step-4--start-services}
 
 ```bash
-systemctl --user daemon-reload              # regenerate systemd units from Quadlet files
-systemctl --user start cap-mariadb.service  # start DB first
+systemctl --user start cap-mariadb.service  # returns once the DB health check passes
 systemctl --user start cap-adminer.service  # start UI
 ```
+
+`cap-mariadb.container` sets `HealthCmd=healthcheck.sh --connect --innodb_initialized` and `Notify=healthy`. systemd keeps `cap-mariadb.service` in `activating` until the first health check passes, so the first `start` can take a minute while MariaDB initialises a new data directory. Units with `After=cap-mariadb.container` (the backup job) wait for a usable database, not just a started process. `TimeoutStartSec=900` gives a slow first start room.
 
 ### Step 5 — Validate {#m80-step-5--validate}
 
@@ -9857,30 +10638,22 @@ Verify DB has **no published host ports**:
 podman port cap-mariadb || true  # expected: no output (no published ports)
 ```
 
-Wait until MariaDB accepts connections, then test connectivity inside the stack:
+Check the health state, then test connectivity inside the stack:
 
 ```bash
-podman run --rm --network capnet --secret mariadb_root_password \
-  docker.io/library/mariadb:11 sh -lc '
-    umask 077
-    printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password)" > /tmp/client.cnf
-    for i in $(seq 1 60); do
-      mysqladmin --defaults-extra-file=/tmp/client.cnf ping -h db --silent && exit 0
-      sleep 2
-    done
-    echo "db did not accept connections" >&2
-    exit 1
-  '
+podman healthcheck run cap-mariadb && echo healthy   # exit 0 = healthy
 
 podman run --rm --network capnet --secret mariadb_root_password \
-  docker.io/library/mariadb:11 sh -lc \
-  'umask 077; printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password)" > /tmp/client.cnf; mysql --defaults-extra-file=/tmp/client.cnf -h db -u root -e "SHOW DATABASES;"'  # verify DB is reachable by DNS alias
+  docker.io/library/mariadb:11.8 sh -lc \
+  'umask 077; printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password)" > /tmp/client.cnf; mariadb --defaults-extra-file=/tmp/client.cnf -h db -u root -e "SHOW DATABASES;"'  # verify DB is reachable by DNS alias
 ```
 
 Expected: list of databases including `information_schema`.
 
+The MariaDB 11.x images ship the clients only under their `mariadb*` names (`mariadb`, `mariadb-admin`, `mariadb-dump`). The old `mysql`, `mysqladmin` and `mysqldump` names do not exist in `mariadb:11.8`, so `sh: mysql: not found` means you copied an old command.
 
-[^ Go to TOC](#m80-table-of-contents)
+
+[^ Back to TOC](#m80-table-of-contents)
 
 ## First Data (Required) {#m80-first-data-required}
 
@@ -9888,9 +10661,9 @@ Create test data so you have something meaningful to back up and restore.
 
 ```bash
 podman run --rm --network capnet --secret mariadb_root_password \
-  docker.io/library/mariadb:11 sh -lc \
+  docker.io/library/mariadb:11.8 sh -lc \
   'umask 077; printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password)" > /tmp/client.cnf; \
-   mysql --defaults-extra-file=/tmp/client.cnf -h db -u root -e "
+   mariadb --defaults-extra-file=/tmp/client.cnf -h db -u root -e "
      CREATE DATABASE IF NOT EXISTS cap;
      CREATE TABLE IF NOT EXISTS cap.t1 (id INT PRIMARY KEY, label VARCHAR(80));
      INSERT IGNORE INTO cap.t1 VALUES (1, '"'"'first row'"'"');
@@ -9902,7 +10675,7 @@ podman run --rm --network capnet --secret mariadb_root_password \
 Expected: a two-row result set.
 
 
-[^ Go to TOC](#m80-table-of-contents)
+[^ Back to TOC](#m80-table-of-contents)
 
 ## Optional: Scheduled Backups {#m80-optional-scheduled-backups}
 
@@ -9918,7 +10691,7 @@ systemctl --user enable --now cap-backup.timer
 Run the required backup section once before you trust the timer. The timer runs daily; edit `OnCalendar=` to change that.
 
 
-[^ Go to TOC](#m80-table-of-contents)
+[^ Back to TOC](#m80-table-of-contents)
 
 ## Backup and Restore (Required) {#m80-backup-and-restore-required}
 
@@ -9926,7 +10699,7 @@ Run the required backup section once before you trust the timer. The timer runs 
 
 ```mermaid
 flowchart LR
-    DB["MariaDB<br/>(cap-mariadb)"] -->|"mysqldump via capnet"| BJ["Backup Job Container<br/>(cap-backup.service)"]
+    DB["MariaDB<br/>(cap-mariadb)"] -->|"mariadb-dump via capnet"| BJ["Backup Job Container<br/>(cap-backup.service)"]
     BJ -->|"writes all-<timestamp>.sql"| BV["cap-backups volume"]
     BV -->|"copy out for offsite"| HOST["Host filesystem<br/>(optional export)"]
     HOST -->|"restore on disaster"| DB2["Fresh MariaDB<br/>container"]
@@ -9949,14 +10722,18 @@ Find the newest backup file:
 podman run --rm -v cap_backups:/backups docker.io/library/alpine:latest sh -lc 'ls -1t /backups | head -5'  # list newest backup files
 ```
 
-Export a backup file to the host (optional):
+Export a backup file to the host (optional). The dump holds every row of your data, so keep it private: write it under your home directory with `umask 077` (mode `0600`), not to a shared `/tmp`:
 
 ```bash
-BACKUP_FILE="all-$(date +%Y%m%d%H%M%S).sql"
+umask 077                                  # new files: owner read/write only
+mkdir -p ~/cap-backups
+BACKUP_FILE="all-$(date -u +%Y%m%dT%H%M%SZ).sql"  # UTC timestamp, same style as the backup job
 podman run --rm -v cap_backups:/backups docker.io/library/alpine:latest \
-  sh -lc "cat /backups/\$(ls -1t /backups | head -1)" > "/tmp/${BACKUP_FILE}"  # export backup to host
-echo "Saved: /tmp/${BACKUP_FILE}"  # confirm export
+  sh -lc 'cat "/backups/$(ls -1t /backups | head -1)"' > ~/cap-backups/"${BACKUP_FILE}"  # export newest backup
+ls -l ~/cap-backups/"${BACKUP_FILE}"       # -rw------- expected
 ```
+
+Run the `umask` in a subshell or a new terminal if you do not want it for the rest of your session.
 
 ### Restore (Manual) {#m80-restore-manual}
 
@@ -9966,18 +10743,18 @@ Pick the backup file name from the list above, then restore:
 BACKUP_FILE=all-<timestamp>.sql  # replace with actual filename
 
 podman run --rm --network capnet -v cap_backups:/backups --secret mariadb_root_password \
-  docker.io/library/mariadb:11 sh -lc \
+  docker.io/library/mariadb:11.8 sh -lc \
   'umask 077; printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password)" > /tmp/client.cnf; \
-   mysql --defaults-extra-file=/tmp/client.cnf -h db -u root < "/backups/'"$BACKUP_FILE"'"'  # restore from backup file
+   mariadb --defaults-extra-file=/tmp/client.cnf -h db -u root < "/backups/'"$BACKUP_FILE"'"'  # restore from backup file
 ```
 
 Verify the data is present after restore:
 
 ```bash
 podman run --rm --network capnet --secret mariadb_root_password \
-  docker.io/library/mariadb:11 sh -lc \
+  docker.io/library/mariadb:11.8 sh -lc \
   'umask 077; printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password)" > /tmp/client.cnf; \
-   mysql --defaults-extra-file=/tmp/client.cnf -h db -u root -e "SELECT * FROM cap.t1;"'  # verify restored data
+   mariadb --defaults-extra-file=/tmp/client.cnf -h db -u root -e "SELECT * FROM cap.t1;"'  # verify restored data
 ```
 
 ### Testing Restore on a Clean Volume (Advanced) {#m80-testing-restore-on-a-clean-volume-advanced}
@@ -9992,14 +10769,14 @@ podman run -d --name test-db --network capnet \
   -v cap-restore-test:/var/lib/mysql \
   --secret mariadb_root_password \
   -e MARIADB_ROOT_PASSWORD_FILE=/run/secrets/mariadb_root_password \
-  docker.io/library/mariadb:11  # start temporary test DB
+  docker.io/library/mariadb:11.8  # start temporary test DB
 
 podman run --rm --network capnet --secret mariadb_root_password \
-  docker.io/library/mariadb:11 sh -lc '
+  docker.io/library/mariadb:11.8 sh -lc '
     umask 077
     printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password)" > /tmp/client.cnf
     for i in $(seq 1 60); do
-      mysqladmin --defaults-extra-file=/tmp/client.cnf ping -h test-db --silent && exit 0
+      mariadb-admin --defaults-extra-file=/tmp/client.cnf ping -h test-db --silent && exit 0
       sleep 2
     done
     echo "test-db did not accept connections" >&2
@@ -10009,15 +10786,15 @@ podman run --rm --network capnet --secret mariadb_root_password \
 # Restore the backup into test-db
 BACKUP_FILE=all-<timestamp>.sql
 podman run --rm --network capnet -v cap_backups:/backups --secret mariadb_root_password \
-  docker.io/library/mariadb:11 sh -lc \
+  docker.io/library/mariadb:11.8 sh -lc \
   'umask 077; printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password)" > /tmp/client.cnf; \
-   mysql --defaults-extra-file=/tmp/client.cnf -h test-db -u root < "/backups/'"$BACKUP_FILE"'"'  # restore into test DB
+   mariadb --defaults-extra-file=/tmp/client.cnf -h test-db -u root < "/backups/'"$BACKUP_FILE"'"'  # restore into test DB
 
 # Verify
 podman run --rm --network capnet --secret mariadb_root_password \
-  docker.io/library/mariadb:11 sh -lc \
+  docker.io/library/mariadb:11.8 sh -lc \
   'umask 077; printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password)" > /tmp/client.cnf; \
-   mysql --defaults-extra-file=/tmp/client.cnf -h test-db -u root -e "SELECT * FROM cap.t1;"'  # verify test DB data
+   mariadb --defaults-extra-file=/tmp/client.cnf -h test-db -u root -e "SELECT * FROM cap.t1;"'  # verify test DB data
 
 # Cleanup test resources
 podman rm -f test-db  # remove test container
@@ -10027,7 +10804,7 @@ podman volume rm cap-restore-test  # remove test volume
 This pattern is called **restore-to-alternate** and proves your backup is actually usable before you ever need it in production.
 
 
-[^ Go to TOC](#m80-table-of-contents)
+[^ Back to TOC](#m80-table-of-contents)
 
 ## Upgrade and Rollback (Required) {#m80-upgrade-and-rollback-required}
 
@@ -10036,7 +10813,7 @@ This pattern is called **restore-to-alternate** and proves your backup is actual
 ```mermaid
 flowchart TD
     A(["Current: digest v1"]) --> B["Record current digest<br/>podman image inspect Digest"]
-    B --> C["Pull new image<br/>podman pull mariadb:11"]
+    B --> C["Pull new image<br/>podman pull mariadb:11.8"]
     C --> D["Get new digest<br/>podman images --digests"]
     D --> E["Edit .container unit<br/>Image=...@sha256:newdigest"]
     E --> F["daemon-reload + restart"]
@@ -10049,15 +10826,21 @@ flowchart TD
 
 ### Record Current Image Digests (Before Any Upgrade) {#m80-record-current-image-digests-before-any-upgrade}
 
-`podman inspect` on the container prints the tag you started (`docker.io/library/mariadb:11`), not a manifest digest. Inspect the image:
+Record, for each image, the digest you will pin and the image ID the running container uses:
 
 ```bash
-DB_DIGEST=$(podman image inspect docker.io/library/mariadb:11 --format '{{.Digest}}')
-UI_DIGEST=$(podman image inspect docker.io/library/adminer:4 --format '{{.Digest}}')
-printf 'mariadb %s\nadminer %s\n' "$DB_DIGEST" "$UI_DIGEST" | tee /tmp/current-digests.txt
+mkdir -p ~/cap-runbook
+DB_DIGEST=$(podman image inspect docker.io/library/mariadb:11.8 --format '{{.Digest}}')
+UI_DIGEST=$(podman image inspect docker.io/library/adminer:5 --format '{{.Digest}}')
+DB_ID=$(podman inspect cap-mariadb --format '{{.Image}}')
+UI_ID=$(podman inspect cap-adminer --format '{{.Image}}')
+printf 'mariadb %s %s\nadminer %s %s\n' "$DB_DIGEST" "$DB_ID" "$UI_DIGEST" "$UI_ID" \
+  | tee ~/cap-runbook/digests-$(date -u +%Y%m%dT%H%M%SZ).txt
 ```
 
 `{{.Digest}}` already includes the `sha256:` prefix. Do this before you change the tag.
+
+Which digest is which: for a multi-architecture image, `podman image inspect --format '{{.Digest}}'` gives the digest of the image index (the tag points at it), while `podman inspect <container> --format '{{.ImageDigest}}'` gives the digest of the single-platform manifest that was pulled. Both appear in `{{.RepoDigests}}` and both can be pinned, but they are different strings. Compare like with like. The image ID (`{{.Image}}` on the container, `{{.Id}}` on the image) is the simplest thing to compare.
 
 ### Pin by Digest in Quadlet Units {#m80-pin-by-digest-in-quadlet-units}
 
@@ -10092,14 +10875,18 @@ systemctl --user restart cap-mariadb.service
 systemctl --user restart cap-adminer.service
 ```
 
-Verify the rollback:
+Verify the rollback on the running container, not on the tag:
 
 ```bash
-podman image inspect docker.io/library/mariadb:11 --format '{{.Digest}}'  # tag digest; the unit line is the pin that rolled back
+podman inspect cap-mariadb --format '{{.ImageName}}'  # the pinned reference: ...mariadb@sha256:<old digest>
+podman inspect cap-mariadb --format '{{.Image}}'      # image ID: must equal the DB_ID you saved
+cat ~/cap-runbook/digests-*.txt                       # the values from before the upgrade
 ```
 
+`podman image inspect docker.io/library/mariadb:11.8` is no proof: it describes whatever the tag points at now, not the image the container runs.
 
-[^ Go to TOC](#m80-table-of-contents)
+
+[^ Back to TOC](#m80-table-of-contents)
 
 ## Password Rotation (Required) {#m80-password-rotation-required}
 
@@ -10131,17 +10918,24 @@ unset P  # clear from memory
 
 ### Step 2 — Change the Password in MariaDB (While Old One Is Still Active) {#m80-step-2--change-the-password-in-mariadb-while-old-one-is-still-active}
 
+The official image creates two root accounts, `root@'%'` (network logins such as `-h db`) and `root@localhost` (logins inside the DB container). Change both, or the old password keeps working for one of them.
+
 ```bash
 podman run --rm --network capnet \
   --secret mariadb_root_password \
   --secret mariadb_root_password_v2 \
-  docker.io/library/mariadb:11 sh -lc '
+  docker.io/library/mariadb:11.8 sh -lc '
     umask 077
     printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password)" > /tmp/client.cnf
     new=$(cat /run/secrets/mariadb_root_password_v2)
-    mysql --defaults-extra-file=/tmp/client.cnf -h db -u root -e "ALTER USER \"root\"@\"%\" IDENTIFIED BY \"${new}\"; FLUSH PRIVILEGES;"
-  '  # change password in DB using both old and new secrets
+    mariadb --defaults-extra-file=/tmp/client.cnf -h db <<EOF
+SET PASSWORD FOR "root"@"%" = PASSWORD("$new");
+SET PASSWORD FOR "root"@"localhost" = PASSWORD("$new");
+EOF
+  '  # change both root passwords; SQL goes in on stdin
 ```
+
+The old password reaches `mariadb` through the `client.cnf` file and the SQL with the new password through standard input (a here-document). Neither appears on a command line, so neither shows up in `ps` or `/proc/<pid>/cmdline`. Do not use `-p<password>` or `-e "... IDENTIFIED BY ..."` for this. `SET PASSWORD` takes effect at once; `FLUSH PRIVILEGES` is not needed.
 
 ### Step 3 — Update Both Quadlet Units to Reference the New Secret {#m80-step-3--update-both-quadlet-units-to-reference-the-new-secret}
 
@@ -10168,9 +10962,9 @@ The backup unit picks up `Secret=` on its next start. It is a oneshot, so you do
 
 ```bash
 podman run --rm --network capnet --secret mariadb_root_password_v2 \
-  docker.io/library/mariadb:11 sh -lc \
+  docker.io/library/mariadb:11.8 sh -lc \
   'umask 077; printf "[client]\nuser=root\npassword=%s\n" "$(cat /run/secrets/mariadb_root_password_v2)" > /tmp/client.cnf; \
-   mysql --defaults-extra-file=/tmp/client.cnf -h db -u root -e "SELECT 1;"'  # verify new password works
+   mariadb --defaults-extra-file=/tmp/client.cnf -h db -u root -e "SELECT 1;"'  # verify new password works
 ```
 
 ### Step 6 — Remove Old Secret Only After Verification {#m80-step-6--remove-old-secret-only-after-verification}
@@ -10180,7 +10974,7 @@ podman secret rm mariadb_root_password  # remove old secret after confirmed rota
 ```
 
 
-[^ Go to TOC](#m80-table-of-contents)
+[^ Back to TOC](#m80-table-of-contents)
 
 ## Operations Runbook {#m80-operations-runbook}
 
@@ -10188,29 +10982,29 @@ Keep this as a living document for your stack. A runbook that is never tested is
 
 | Operation | Commands | Validation |
 |-----------|----------|------------|
-| **First deploy** | Copy units, `systemctl --user daemon-reload`, `systemctl --user start` | `systemctl --user status`, `curl 127.0.0.1:10122` |
+| **First deploy** | `podman quadlet install --application capstone ...` (or copy units + `systemctl --user daemon-reload`), `systemctl --user start` | `systemctl --user status`, `curl 127.0.0.1:10122` |
 | **After reboot** | Automatic (linger + `WantedBy=default.target`) | `systemctl --user status`, check data |
 | **Tail logs** | `journalctl --user -fu cap-mariadb.service` | — |
 | **Manual backup** | `systemctl --user start cap-backup.service` | `ls` in `cap_backups` volume |
 | **Restore backup** | See "Restore" section | `SELECT *` to confirm row count |
-| **Upgrade image** | Edit digest in unit, `systemctl --user daemon-reload`, `systemctl --user restart` | `podman image inspect --format '{{.Digest}}'` |
-| **Rollback image** | Restore old digest, `systemctl --user daemon-reload`, `systemctl --user restart` | unit `Image=` matches the saved digest |
-| **Rotate password** | 6-step rotation procedure above | `mysql -u root` with new secret |
-| **Full teardown** | `systemctl --user stop` + `podman volume rm` | — |
+| **Upgrade image** | Edit digest in unit, `systemctl --user daemon-reload`, `systemctl --user restart` | `podman inspect cap-mariadb --format '{{.ImageName}} {{.Image}}'` |
+| **Rollback image** | Restore old digest, `systemctl --user daemon-reload`, `systemctl --user restart` | container image ID equals the saved ID |
+| **Rotate password** | 6-step rotation procedure above | `mariadb -u root` with new secret |
+| **Full teardown** | `systemctl --user stop` the services, `podman quadlet rm --recursive capstone`, then `podman volume rm mariadb_data cap_backups` and `podman secret rm` (data loss) | `podman quadlet list`, `podman volume ls` |
 
 
-[^ Go to TOC](#m80-table-of-contents)
+[^ Back to TOC](#m80-table-of-contents)
 
 ## Notes {#m80-notes}
 
 - Password rotation often implies updating both the Podman secret and the DB user credentials in the correct order.
 - Keep the old password available until the new one is verified.
 - `WantedBy=default.target` (set in the `[Install]` section of `.container` units) is what causes systemd to auto-start the service on boot.
-- The backup container uses `mysqldump` — it is a logical backup (SQL text). It is suitable for small-to-medium databases. For large databases, consider volume-level snapshots.
+- The backup container uses `mariadb-dump` — it is a logical backup (SQL text). It is suitable for small-to-medium databases. For large databases, consider volume-level snapshots.
 - Always test restore on a **separate volume** before you need it in an emergency.
 
 
-[^ Go to TOC](#m80-table-of-contents)
+[^ Back to TOC](#m80-table-of-contents)
 
 ## Checkpoint {#m80-checkpoint}
 
@@ -10223,7 +11017,7 @@ You have completed the capstone when:
 - [ ] You have completed a full password rotation and confirmed login with the new password.
 
 
-[^ Go to TOC](#m80-table-of-contents)
+[^ Back to TOC](#m80-table-of-contents)
 
 ## Quick Quiz {#m80-quick-quiz}
 
@@ -10238,21 +11032,24 @@ You have completed the capstone when:
 5. A teammate says "I'll back up the volume directory directly using `cp -r`." What problem might arise with this approach for a running database?
 
 
-[^ Go to TOC](#m80-table-of-contents)
+[^ Back to TOC](#m80-table-of-contents)
 
 ## Further Reading {#m80-further-reading}
 
 - `podman-secret(1)`: https://docs.podman.io/en/latest/markdown/podman-secret.1.html
-- Quadlet and Podman systemd integration: https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html
-- MariaDB logical backup (`mysqldump`): https://mariadb.com/kb/en/mysqldump/
+- Quadlet and Podman systemd integration: https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html (Podman 6 per-type pages: `podman-container.unit(5)`, `podman-network.unit(5)`, `podman-volume.unit(5)`)
+- `podman-quadlet-install(1)`: https://docs.podman.io/en/latest/markdown/podman-quadlet-install.1.html
+- MariaDB logical backup (`mariadb-dump`): https://mariadb.com/kb/en/mariadb-dump/
 - Adminer project docs: https://www.adminer.org/
 - systemd timers: https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html
 - `loginctl enable-linger`: https://www.freedesktop.org/software/systemd/man/latest/loginctl.html
 
 
-[^ Go to TOC](#m80-table-of-contents)
+[^ Back to TOC](#m80-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -10268,8 +11065,24 @@ You have completed the capstone when:
 - [What You Are Optimizing For](#m90-what-you-are-optimizing-for)
 - [The Decision Tree](#m90-the-decision-tree)
 - [Option 1: systemd Credentials (Host-Native)](#m90-option-1-systemd-credentials-host-native)
+  - [What It Is](#m90-what-it-is)
+  - [How It Fits This Course](#m90-how-it-fits-this-course)
+  - [Typical Pattern](#m90-typical-pattern)
+  - [Operational Notes](#m90-operational-notes)
+  - [When to Choose It](#m90-when-to-choose-it)
 - [Option 2: SOPS (GitOps-Friendly Encrypted Files)](#m90-option-2-sops-gitops-friendly-encrypted-files)
+  - [What It Is](#m90-what-it-is-2)
+  - [Architecture](#m90-architecture)
+  - [Benefits](#m90-benefits)
+  - [Tradeoffs](#m90-tradeoffs)
+  - [Best-Fit Pattern with Containers](#m90-best-fit-pattern-with-containers)
 - [Option 3: Vault-Class Secret Managers (Centralized)](#m90-option-3-vault-class-secret-managers-centralized)
+  - [What It Is](#m90-what-it-is-3)
+  - [Architecture](#m90-architecture-2)
+  - [Benefits](#m90-benefits-2)
+  - [Costs](#m90-costs)
+  - [Recommended Bridge Patterns for Containers](#m90-recommended-bridge-patterns-for-containers)
+  - [When to Choose It](#m90-when-to-choose-it-2)
 - [Comparison Table](#m90-comparison-table)
 - [What Does Not Change](#m90-what-does-not-change)
 - [Migration Path from Podman Secrets](#m90-migration-path-from-podman-secrets)
@@ -10290,7 +11103,7 @@ This module teaches the landscape so you can choose an external approach confide
 ---
 
 
-[^ Go to TOC](#m90-table-of-contents)
+[^ Back to TOC](#m90-table-of-contents)
 
 ## Why This Module Exists {#m90-why-this-module-exists}
 
@@ -10308,7 +11121,7 @@ This module surveys three families of answers. You apply the right one for your 
 ---
 
 
-[^ Go to TOC](#m90-table-of-contents)
+[^ Back to TOC](#m90-table-of-contents)
 
 ## What You Are Optimizing For {#m90-what-you-are-optimizing-for}
 
@@ -10335,7 +11148,7 @@ Use this checklist before choosing a system:
 ---
 
 
-[^ Go to TOC](#m90-table-of-contents)
+[^ Back to TOC](#m90-table-of-contents)
 
 ## The Decision Tree {#m90-the-decision-tree}
 
@@ -10359,7 +11172,7 @@ All paths converge on the same delivery model: **a file** the container reads at
 ---
 
 
-[^ Go to TOC](#m90-table-of-contents)
+[^ Back to TOC](#m90-table-of-contents)
 
 ## Option 1: systemd Credentials (Host-Native) {#m90-option-1-systemd-credentials-host-native}
 
@@ -10372,7 +11185,7 @@ systemd can provision credentials to services as files at runtime. Credentials c
 The production baseline already uses systemd user services (Quadlet-first). systemd credentials are a natural next step:
 
 - Delivery model: a file under `$CREDENTIALS_DIRECTORY`. For a user service that is typically `/run/user/$UID/credentials/<unit>/dbpassword`. `/run/credentials/<unit>/` is the system-service path.
-- Container consumes: a volume mount or `--secret` pointing to that path
+- Container consumes: either a Podman secret made from that file (`podman secret create dbpassword "$CREDENTIALS_DIRECTORY/dbpassword"`, then `--secret dbpassword`), or a read-only bind mount of the file itself. `--secret` takes the **name** of a Podman secret, never a host path (see the SOPS example below).
 - Application code: unchanged — it still reads a file
 
 ### Typical Pattern {#m90-typical-pattern}
@@ -10404,7 +11217,7 @@ sequenceDiagram
 - You already use systemd for everything.
 
 
-[^ Go to TOC](#m90-table-of-contents)
+[^ Back to TOC](#m90-table-of-contents)
 
 ## Option 2: SOPS (GitOps-Friendly Encrypted Files) {#m90-option-2-sops-gitops-friendly-encrypted-files}
 
@@ -10464,7 +11277,7 @@ The alternative is a read-only bind of the mode `0600` file, with `:Z` when SELi
 Never persist decrypted files into images or build contexts.
 
 
-[^ Go to TOC](#m90-table-of-contents)
+[^ Back to TOC](#m90-table-of-contents)
 
 ## Option 3: Vault-Class Secret Managers (Centralized) {#m90-option-3-vault-class-secret-managers-centralized}
 
@@ -10532,7 +11345,7 @@ Both approaches keep the delivery model consistent: **the container reads a file
 - Dynamic credentials (DB leases, ephemeral API tokens).
 
 
-[^ Go to TOC](#m90-table-of-contents)
+[^ Back to TOC](#m90-table-of-contents)
 
 ## Comparison Table {#m90-comparison-table}
 
@@ -10550,14 +11363,14 @@ Both approaches keep the delivery model consistent: **the container reads a file
 ---
 
 
-[^ Go to TOC](#m90-table-of-contents)
+[^ Back to TOC](#m90-table-of-contents)
 
 ## What Does Not Change {#m90-what-does-not-change}
 
 **Regardless of which external system you choose**, the container interface stays the same:
 
 1. The secret arrives on the host as a **file** (decrypted, mode `0600`, owned by the user who runs rootless Podman).
-2. The container reads it via a **mount** or Podman `--secret` (which is itself a file mount).
+2. The container reads it via a read-only **mount** of that file, or via a Podman secret created from it and passed with `--secret <name>` (also a file mount, at `/run/secrets/<name>`).
 3. The application code reads a file path — it does not know or care which backend provided it.
 
 This is the most important design insight in this module:
@@ -10567,7 +11380,7 @@ This is the most important design insight in this module:
 ---
 
 
-[^ Go to TOC](#m90-table-of-contents)
+[^ Back to TOC](#m90-table-of-contents)
 
 ## Migration Path from Podman Secrets {#m90-migration-path-from-podman-secrets}
 
@@ -10593,7 +11406,7 @@ This avoids rewriting applications that already expect file-based secrets.
 ---
 
 
-[^ Go to TOC](#m90-table-of-contents)
+[^ Back to TOC](#m90-table-of-contents)
 
 ## Anti-Patterns to Avoid {#m90-anti-patterns-to-avoid}
 
@@ -10611,7 +11424,7 @@ These are the most common secret management mistakes, regardless of which system
 ---
 
 
-[^ Go to TOC](#m90-table-of-contents)
+[^ Back to TOC](#m90-table-of-contents)
 
 ## Checkpoint {#m90-checkpoint}
 
@@ -10624,7 +11437,7 @@ You should be able to:
 - Choose the right option given a simple scenario: single host, small fleet with GitOps, compliance-heavy org.
 
 
-[^ Go to TOC](#m90-table-of-contents)
+[^ Back to TOC](#m90-table-of-contents)
 
 ## Quick Quiz {#m90-quick-quiz}
 
@@ -10639,7 +11452,7 @@ You should be able to:
 5. A new engineer says: "I'll just pass all secrets as environment variables — it's simpler." Name three specific ways this can lead to a secret leak.
 
 
-[^ Go to TOC](#m90-table-of-contents)
+[^ Back to TOC](#m90-table-of-contents)
 
 ## Further Reading {#m90-further-reading}
 
@@ -10653,9 +11466,358 @@ You should be able to:
 - Kubernetes Secrets (baseline for comparison): https://kubernetes.io/docs/concepts/configuration/secret/
 
 
-[^ Go to TOC](#m90-table-of-contents)
+[^ Back to TOC](#m90-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+
+\newpage
+
+# Appendix (Module 95): Podman 6 — What Changed {#m95-appendix-module-95-podman-6--what-changed}
+[![CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey)](../LICENSE.md)
+[![RHEL 10](https://img.shields.io/badge/platform-RHEL%2010-red)](https://access.redhat.com/products/red-hat-enterprise-linux)
+[![Podman](https://img.shields.io/badge/Podman-rootless-purple)](https://podman.io)
+
+
+## Table of Contents {#m95-table-of-contents}
+
+- [Who This Appendix Is For](#m95-who-this-appendix-is-for)
+- [How the Course Marks Version Differences](#m95-how-the-course-marks-version-differences)
+- [Version Timeline](#m95-version-timeline)
+- [What Changed: Podman 4.x/5.x vs Podman 6.x](#m95-what-changed-podman-4x5x-vs-podman-6x)
+  - [Platform](#m95-platform)
+  - [Database](#m95-database)
+  - [Networking](#m95-networking)
+  - [Configuration Files](#m95-configuration-files)
+  - [Storage and Volumes](#m95-storage-and-volumes)
+  - [Quadlet](#m95-quadlet)
+  - [CLI Behaviour](#m95-cli-behaviour)
+  - [Unchanged but Often Asked](#m95-unchanged-but-often-asked)
+  - [podman machine (Brief)](#m95-podman-machine-brief)
+- [Pre-upgrade and Post-upgrade Checklist](#m95-pre-upgrade-and-post-upgrade-checklist)
+  - [Before You Upgrade (on Podman 5.x)](#m95-before-you-upgrade-on-podman-5x)
+  - [After You Upgrade (on Podman 6.x)](#m95-after-you-upgrade-on-podman-6x)
+- [Where the Course Covers Each Change](#m95-where-the-course-covers-each-change)
+- [Checkpoint](#m95-checkpoint)
+- [Sources](#m95-sources)
+
+This appendix is a reference, not a lab. Read it once after Module 00, and come back to it whenever a command, an output or a config path in the course does not match what you see.
+
+[^ Back to TOC](#m95-table-of-contents)
+
+## Who This Appendix Is For {#m95-who-this-appendix-is-for}
+
+- **Learners coming from Podman 4.x or 5.x.** You already know Podman, and you want the list of what Podman 6 removed, renamed or changed, and why your old notes or scripts may break.
+- **Learners still on Podman 5.x.** The course targets Podman 6.1 (what RHEL 10.3 ships). If your system still runs 5.x, follow the `Podman 5.x:` notes in the modules, and use this appendix to see what will change when you upgrade.
+- **Instructors and admins** planning the move of a host from 5.x to 6.x. The [checklist](#m95-pre-upgrade-and-post-upgrade-checklist) is written for you.
+
+Podman 6.0 was released on 2026-06-24 and 6.1 on 2026-08-12. The course was last checked against Podman 6.1.4 on RHEL 10.3. Most of Podman 6 removes backends that Podman 5 had already deprecated. A host that kept the Podman 5 defaults (SQLite, netavark, pasta, cgroups v2) upgrades with few surprises. The surprises that remain are config-file loading, network isolation and `podman volume prune`.
+
+[^ Back to TOC](#m95-table-of-contents)
+
+## How the Course Marks Version Differences {#m95-how-the-course-marks-version-differences}
+
+The modules use two kinds of callout:
+
+> **Changed in Podman 6:** what is new or different in Podman 6, with the release it arrived in.
+
+> **Podman 5.x:** the command, output or path to use instead if you are still on Podman 5.x.
+
+Everything outside these callouts assumes Podman 6.1. Check your version first:
+
+```bash
+podman --version  # e.g. "podman version 6.1.4"
+```
+
+[^ Back to TOC](#m95-table-of-contents)
+
+## Version Timeline {#m95-version-timeline}
+
+The releases that matter for this course. Years are approximate for the 4.x/5.x releases; the 6.x dates are the GitHub release dates.
+
+```mermaid
+timeline
+    title Podman milestones used in this course
+    2023 : 4.4 - Quadlet systemd generator
+    2024 : 5.0 - pasta is the rootless default, cgroups v1 deprecated, new BoltDB databases refused, Quadlet .pod units
+    2025 : 5.6 - podman quadlet install, list, print, rm
+         : 5.7 - Quadlet .artifact units
+    2026 : 5.8 - .quadlets multi-unit files, podman system migrate --migrate-db
+         : 6.0 on 2026-06-24 - cgroups v1, BoltDB, CNI, iptables and slirp4netns removed
+         : 6.1 on 2026-08-12 - volume rename, network rm --ignore, Quadlet ImageVolume=
+```
+
+[^ Back to TOC](#m95-table-of-contents)
+
+## What Changed: Podman 4.x/5.x vs Podman 6.x {#m95-what-changed-podman-4x5x-vs-podman-6x}
+
+Each table lists the area, the old and the new behaviour, what it means for the labs in this course, and the release that brought the change. "Since" is the release where the Podman 6 behaviour first appeared.
+
+### Platform {#m95-platform}
+
+| Area | Podman 4.x/5.x | Podman 6.x | What it means in this course | Since |
+|---|---|---|---|---|
+| cgroups | v1 and v2 supported; 5.0 warns on v1 (`PODMAN_IGNORE_CGROUPSV1_WARNING` hides the warning) | **cgroups v2 only.** Podman does not run on a cgroups v1 host | Module 00 makes `podman info --format '{{.Host.CgroupsVersion}}'` = `v2` a hard requirement | 6.0 |
+| Compatible Docker API | Older Docker API level | Docker API **v1.44** (6.1 starts work on v1.45) | Only matters if you point Docker clients at `podman system service`; the course does not | 6.0 |
+| Project home | `github.com/containers/podman`, Go module `.../podman/v5` | Moved to the CNCF-owned `podman-container-tools` GitHub organisation; Go module `go.podman.io/podman/v6` | Release notes and issue links now point at `github.com/podman-container-tools/podman` | 6.0 |
+| Host platforms for `podman machine` | Intel Macs and Windows 10 supported | Intel Macs and Windows 10 no longer supported | None on RHEL; see [podman machine](#m95-podman-machine-brief) | 6.0 |
+
+[^ Back to TOC](#m95-table-of-contents)
+
+### Database {#m95-database}
+
+| Area | Podman 4.x/5.x | Podman 6.x | What it means in this course | Since |
+|---|---|---|---|---|
+| State database | BoltDB (older installs) or SQLite. 5.0 refuses to create new BoltDB databases; 5.8 migrates BoltDB to SQLite at reboot and adds `podman system migrate --migrate-db` | **SQLite only.** BoltDB support is removed; Podman 6 tries an automatic migration when it finds a BoltDB database | `podman info --format '{{.Host.DatabaseBackend}}'` must print `sqlite`. Migrate on 5.8 before upgrading (see the [checklist](#m95-before-you-upgrade-on-podman-5x)) | 6.0 |
+
+[^ Back to TOC](#m95-table-of-contents)
+
+### Networking {#m95-networking}
+
+| Area | Podman 4.x/5.x | Podman 6.x | What it means in this course | Since |
+|---|---|---|---|---|
+| Network backend | netavark (default since 4.0) or CNI; CNI build-tag gated from 4.8 and off by default in 5.0 | **netavark only** (netavark and aardvark-dns 2.x). CNI removed | `{{.Host.NetworkBackend}}` is always `netavark`. Module 06 no longer mentions CNI except as history | 6.0 |
+| Firewall | iptables or nftables | **nftables only.** `firewall_driver` in `containers.conf` accepts `nftables`, `none` or `firewalld` (experimental); empty means netavark picks | Inspect rootless rules with `podman unshare --rootless-netns nft list ruleset`, not `iptables -L` | 6.0 |
+| Rootless network command | slirp4netns (default up to 4.x) or pasta (default since 5.0) | **pasta only.** slirp4netns, the global `--network-cmd-path` option and the slirp4netns fields in `podman info` are removed. `--network slirp4netns` fails with "slirp4netns support has been removed" | `{{.Host.RootlessNetworkCmd}}` is `pasta`. Templates using `{{.Host.Slirp4NetNS}}` now fail; old containers created with slirp4netns need `podman system migrate` | 6.0 |
+| Bridge network isolation | Networks can reach each other; `isolate=true` opt-in (default only for networks made through the Docker API) | Bridge networks default to **`isolate=strict`**: no traffic to or from other bridge networks. `--opt isolate=false` restores the old behaviour, but only when **both** networks are created with it (checked on 6.1.4: setting it on the client's network alone changes nothing). `podman network inspect` does not show `isolate` on a default network. Netavark 2.1 still lets an isolated network reach ports published on the host | Containers on the *same* network are unaffected. A lab or app that talks across two user-defined networks now needs `--opt isolate=false` (Module 06) | 6.0 |
+| Rootless port forwarding | rootlessport | New `containers.conf` key `rootless_port_forwarder`; default `rootlessport`. `pasta` (the "Pesto" forwarder) is experimental and keeps the client's source IP | Shown in `{{.Host.RootlessPortForwarder}}`. The course keeps the default | 6.0 |
+| `host.containers.internal` with `--network host` | A public IP of the host | `127.0.0.1` | Only affects containers that use `--network host` | 6.0 |
+| Default host IP for `-p` | Always all interfaces unless you pass an IP | Still all interfaces by default; new `containers.conf` key `default_host_ips` changes it | The course still writes `127.0.0.1:` explicitly where a port must stay local | 6.0 |
+| Multiple networks | Order of networks not guaranteed | Networks are set up in the order given on the command line; multiple static IPs per network (`--net mynet:ip=...,ip=...`) | No lab depends on this | 6.0 |
+
+[^ Back to TOC](#m95-table-of-contents)
+
+### Configuration Files {#m95-configuration-files}
+
+| Area | Podman 4.x/5.x | Podman 6.x | What it means in this course | Since |
+|---|---|---|---|---|
+| Where the defaults live | Distro defaults mostly in `/etc/containers/` | Distro defaults in **`/usr/share/containers/`** (`containers.conf`, `registries.conf`, `storage.conf`, `policy.json` and their `*.conf.d/`). On RHEL 10.3 there is no `/etc/containers/registries.conf` | Module 03 looks for `registries.conf` in `/usr/share/containers/` first | 6.0 |
+| Main file lookup | `containers.conf` files from `/usr/share`, `/etc` and `~/.config` were **merged** | **Only one main file is read**, the first that exists: `~/.config/containers/<name>.conf`, else `/etc/containers/<name>.conf`, else `/usr/share/containers/<name>.conf`. No merging | A small `~/.config/containers/containers.conf` now hides every system default it does not repeat. Put changes in drop-ins instead | 6.0 |
+| Drop-in files | Drop-ins existed for some files (`containers.conf.d`, `registries.conf.d`) | One rule for all three files: `<name>.conf.d/`, `<name>.rootless.conf.d/` and `<name>.rootless.conf.d/<UID>/` under `/usr/share` and `/etc`, then `~/.config/containers/<name>.conf.d/`. Files are sorted by name; a later file wins; a file with the same name in a later directory replaces the earlier one | Course examples use `~/.config/containers/containers.conf.d/50-course.conf`, never a full user `containers.conf` | 6.0 |
+| `registries.conf` format | v1 (`[registries.search]`) and v2 (`[[registry]]`, `unqualified-search-registries`) | **v2 only.** v1 fails with "registries.conf must be in v2 format but is in v1" | Module 03 uses v2 syntax only | 6.0 |
+| `storage.conf` | `rootless_storage_path` sets rootless storage | `rootless_storage_path` is deprecated; use `graphroot` in a `storage.rootless.conf.d/` drop-in | Not used by the labs; storage stays in `~/.local/share/containers/storage` | 6.0 |
+| `/etc/containers/containers.rootless.conf` | Added in 5.7 | Removed again; use `/etc/containers/containers.rootless.conf.d/` | Admin-only | 6.0 |
+| Override variables | `CONTAINERS_CONF`, `CONTAINERS_CONF_OVERRIDE`, `CONTAINERS_REGISTRIES_CONF` | Same names, one consistent meaning: `CONTAINERS_<NAME>_CONF` reads only that file, `..._OVERRIDE` is read last. The undocumented `REGISTRIES_CONFIG_PATH` is gone | Handy for testing a config without touching your real one | 6.0 |
+| `podman info` store section | Printed the `storage.conf` path (`store.configFile`) | No single path any more, so the field is empty | Do not script against it | 6.0 |
+
+[^ Back to TOC](#m95-table-of-contents)
+
+### Storage and Volumes {#m95-storage-and-volumes}
+
+| Area | Podman 4.x/5.x | Podman 6.x | What it means in this course | Since |
+|---|---|---|---|---|
+| `podman volume prune` | Removed **all** unused volumes, named and anonymous | Removes unused **anonymous** volumes only (Docker behaviour). `--all` gives the old behaviour; `--dry-run` shows what would go | Module 05 cleanup uses `podman volume prune --all` | 6.0 |
+| `podman volume ls` filters | Several filters combined with OR | Combined with **AND** (all must match). `label!=` filters are also ANDed across commands | Scripts with two `--filter` flags may now list fewer volumes | 6.0 |
+| Renaming volumes | Not possible | `podman volume rename OLD NEW` (not for driver volumes or volumes in use) | Mentioned in Module 05 | 6.1 |
+| Volume must exist | `--mount type=volume,src=x` created `x` if missing | Same, plus a `nocreate` mount option that fails instead | Optional safety for Quadlet and scripts | 6.0 |
+| Image IDs | Always the SHA-256 of the image config | Still SHA-256 today, but upstream warns that future releases may use other digest types | Treat an image ID as an opaque ID, not as a hash you can recompute (Module 03) | 6.0 |
+
+[^ Back to TOC](#m95-table-of-contents)
+
+### Quadlet {#m95-quadlet}
+
+| Area | Podman 4.x/5.x | Podman 6.x | What it means in this course | Since |
+|---|---|---|---|---|
+| Unit types | 4.4 `.container`, `.volume`, `.network`, `.kube`; 4.8 `.image`; 5.0 `.pod`; 5.2 `.build`; 5.7 `.artifact` | Same types | Module 11 lists all types | 4.4–5.7 |
+| `podman quadlet` commands | 5.6 adds `install`, `list`, `print`, `rm`; 5.7 adds `install --replace`; 5.8 installs `.quadlets` multi-unit files | Same commands; `list` gains the `ls` alias, `--noheading`, a `Pod` column and a `status=` filter | Module 11 teaches `podman quadlet install` first and the manual `cp` + `daemon-reload` way second | 5.6 |
+| How installed apps are tracked | A hidden `.app` file recorded the files of an application | Each application is installed into its **own subdirectory** of `~/.config/containers/systemd/` | Easier to see and remove by hand. Apps installed by 5.x keep working; reinstall them to get the new layout | 6.0 |
+| Man pages | One page, `podman-systemd.unit(5)` (`man quadlet`) | Split per type: `podman-container.unit(5)`, `podman-pod.unit(5)`, `podman-volume.unit(5)`, `podman-network.unit(5)`, `podman-kube.unit(5)`, `podman-image.unit(5)`, `podman-build.unit(5)`; `podman-systemd.unit(5)` keeps the common parts | Module 11 and the Quadlet cheatsheet link the per-type pages | 6.0 |
+| `.volume` keys | `User=`, `Group=`, `Driver=`, `Type=`, `Device=` and others | Adds `UID=` and `GID=` (become `--uid`/`--gid`) and a generic `Options=` | Optional | 6.0 |
+| `.container` keys | `Volume=`, `Mount=` with a source | `Mount=` without a source makes an anonymous volume; 6.1 adds `ImageVolume=` (`--image-volume`) | Optional | 6.0 / 6.1 |
+| Search paths | `~/.config/containers/systemd/`, `/etc/containers/systemd/users/` and others | Adds `/usr/share/containers/systemd/users/` and `/usr/share/containers/systemd/users/${UID}` for distro-shipped units | The course still installs into `~/.config/containers/systemd/` | 6.0 |
+| Generator errors | Written only to `/dev/kmsg` | Also written to stderr, so `systemd-analyze --generators verify` and the `--dryrun` run show them | Quadlet debugging (Modules 11, 13) shows the errors directly | 6.1 |
+| `.pod` restart policy | `.pod` units always got `Restart=on-failure` | Your own `Restart=` is honoured | Matters if you set `Restart=` in a `.pod` | 6.0 |
+| `generate systemd` | Deprecated since 4.7 | Still deprecated, still present | Use Quadlet; Module 11 mentions `generate systemd` only as history | — |
+
+[^ Back to TOC](#m95-table-of-contents)
+
+### CLI Behaviour {#m95-cli-behaviour}
+
+| Area | Podman 4.x/5.x | Podman 6.x | What it means in this course | Since |
+|---|---|---|---|---|
+| `podman commit` | Did not pause the container | **Pauses** the container while committing (`--pause=true` by default); `--pause=false` restores the old behaviour | No lab commits a running container | 6.0 |
+| `--format '{{json .Labels}}'` (`ps`, `pod ps`, `volume ls`) | A JSON map | A comma-separated `key=value` string, e.g. `"a=b,c=d"` | Use `podman inspect --format '{{json .Config.Labels}}'` when you need a map | 6.0 |
+| `podman image trust set` | Used the default policy file implicitly | The new `--signature-policy` option is required for `set` | Not used by the labs | 6.0 |
+| `podman inspect` | `MemorySwappiness` was `-1` when unset | `null` when unset | Scripts that test for `-1` need updating | 6.0 |
+| `podman run` of checkpoint images | Allowed | Removed for security ([CVE-2026-94603](https://github.com/podman-container-tools/podman/security/advisories/GHSA-2cvf-wqm6-wr9g)); restore checkpoints with `podman container restore` | Not used by the labs | 6.1.3 |
+| New options | — | `podman exec --no-session`, `podman ps --filter annotation=`, `podman network rm --ignore` (6.1), `--tls-details`, `podman image ls --format json` gains `Repository` and `Tag` | `network rm --ignore` makes cleanup idempotent | 6.0 / 6.1 |
+
+[^ Back to TOC](#m95-table-of-contents)
+
+### Unchanged but Often Asked {#m95-unchanged-but-often-asked}
+
+These did **not** change in Podman 6, so the course teaches them the same way for 5.x and 6.x:
+
+| Area | Status in Podman 6 |
+|---|---|
+| Single rootless container networking | pasta, as in 5.x |
+| Quadlet unit file syntax | Unchanged; units written for 5.x run on 6.x |
+| `podman generate systemd` | Still deprecated, still present |
+| `podman compose` | Still a wrapper that runs an external provider (`podman-compose` or `docker-compose`) |
+| Pull policy (`--pull`, `Pull=`) and short-name mode | Unchanged; RHEL 10.3 ships `short-name-mode="enforcing"` |
+| Log driver and events logger | `journald` by default on RHEL |
+| `podman auto-update` and `AutoUpdate=` | Unchanged |
+| Secret drivers | `file` (default), `pass`, `shell`; unchanged |
+| `podman kube play` / `kube generate` | 6.1: `kube generate` writes a `livenessProbe` for a container healthcheck, and `kube play` rejects YAML that maps the same `hostPort` twice |
+
+[^ Back to TOC](#m95-table-of-contents)
+
+### podman machine (Brief) {#m95-podman-machine-brief}
+
+The course runs Podman natively on RHEL, so `podman machine` is out of scope. If you also use it on a laptop:
+
+- Linux `podman machine` VMs now mount host volumes with systemd; volume mounts in existing Linux VMs break and **the VM must be recreated** (6.0).
+- All `podman machine` commands work on VMs from every provider; `podman machine list --all-providers` is gone (6.0).
+- The default provider on macOS is `libkrun` (6.0). New commands: `podman machine os update` (6.0), `podman machine restart` (6.1).
+- The VM mounts your `~/.config/containers` at `/etc/containers` inside the VM, so your config drop-ins apply there too (6.0).
+
+[^ Back to TOC](#m95-table-of-contents)
+
+## Pre-upgrade and Post-upgrade Checklist {#m95-pre-upgrade-and-post-upgrade-checklist}
+
+### Before You Upgrade (on Podman 5.x) {#m95-before-you-upgrade-on-podman-5x}
+
+1. Record the baseline. Podman 6 needs `sqlite`, `netavark`, `pasta` and `v2`:
+
+   ```bash
+   podman --version
+   podman info --format 'db={{.Host.DatabaseBackend}} net={{.Host.NetworkBackend}} rootless={{.Host.RootlessNetworkCmd}} cgroups={{.Host.CgroupsVersion}}'
+   # expected: db=sqlite net=netavark rootless=pasta cgroups=v2
+   ```
+
+2. If the database is `boltdb`, migrate it while you can still roll back (Podman 5.8 or later):
+
+   ```bash
+   podman system migrate --migrate-db
+   podman info --format '{{.Host.DatabaseBackend}}'   # now: sqlite
+   ```
+
+3. If cgroups is `v1`, switch the host to cgroups v2 (admin, one-time: `systemd.unified_cgroup_hierarchy=1` on the kernel command line, then reboot). Podman 6 will not start otherwise.
+
+4. If the network backend is `cni`, recreate your networks under netavark. CNI networks cannot be converted in place: note each network's settings (`podman network inspect`), and plan to recreate the networks and the containers that use them. A `podman system reset` (deletes everything) is the clean way on a lab host.
+
+5. Find slirp4netns settings and remove them:
+
+   ```bash
+   grep -rn -E 'slirp4netns|network_cmd_path|network_cmd_options' ~/.config/containers/ 2>/dev/null
+   grep -rn -E 'slirp4netns|--network-cmd-path' ~/.config/containers/systemd/ ~/bin 2>/dev/null
+   ```
+
+   Replace `--network slirp4netns[:...]` with `--network pasta[:...]` (or a user-defined network), and `Network=slirp4netns` in Quadlet units with `Network=pasta`.
+
+6. Turn a full user `containers.conf` into a drop-in. Keep only the keys you changed:
+
+   ```bash
+   mkdir -p ~/.config/containers/containers.conf.d
+   # copy ONLY your own settings (with their [section] headers) into the drop-in
+   ${EDITOR:-vi} ~/.config/containers/containers.conf.d/50-local.conf
+   mv ~/.config/containers/containers.conf ~/.config/containers/containers.conf.bak
+   ```
+
+   Do the same for `~/.config/containers/storage.conf` (`storage.conf.d/`). For `registries.conf`, a user file already replaced the system file in 5.x; prefer a drop-in in `~/.config/containers/registries.conf.d/` so you keep the distro defaults.
+
+7. Check that every `registries.conf` you own uses v2 syntax (`unqualified-search-registries = [...]` and `[[registry]]` tables, no `[registries.search]`):
+
+   ```bash
+   grep -rln '\[registries\.' ~/.config/containers/ 2>/dev/null   # any hit is v1 syntax
+   ```
+
+8. Find scripts that rely on the old behaviour: `podman volume prune` (add `--all` if it should remove named volumes), `{{json .Labels}}` parsing, `iptables` checks, `{{.Host.Slirp4NetNS}}` templates.
+
+9. List networks that talk to each other. Under Podman 6 two user-defined bridge networks are isolated by default; every network on either side of that traffic needs `--opt isolate=false` (or `Options=isolate=false` in a `.network` unit). Setting it on one side only is not enough.
+
+[^ Back to TOC](#m95-table-of-contents)
+
+### After You Upgrade (on Podman 6.x) {#m95-after-you-upgrade-on-podman-6x}
+
+1. Re-run the baseline check. It should print `db=sqlite net=netavark rootless=pasta cgroups=v2`:
+
+   ```bash
+   podman --version
+   podman info --format 'db={{.Host.DatabaseBackend}} net={{.Host.NetworkBackend}} rootless={{.Host.RootlessNetworkCmd}} cgroups={{.Host.CgroupsVersion}} forwarder={{.Host.RootlessPortForwarder}}'
+   ```
+
+2. Migrate containers created under older versions (also fixes containers that still reference slirp4netns):
+
+   ```bash
+   podman system migrate
+   ```
+
+3. Confirm which config files are in use. The defaults now come from `/usr/share/containers/`:
+
+   ```bash
+   ls /usr/share/containers/ /etc/containers/ ~/.config/containers/ 2>/dev/null
+   ls ~/.config/containers/*.conf 2>/dev/null   # any file listed here hides the system file of that name
+   ```
+
+4. Recreate **both** networks that must talk to each other with isolation off, then re-test them:
+
+   ```bash
+   podman network create --opt isolate=false appnet
+   podman network create --opt isolate=false dbnet
+   ```
+
+5. Check firewall rules with nftables, inside the rootless network namespace (rules exist only while a container uses a bridge network):
+
+   ```bash
+   podman unshare --rootless-netns nft list ruleset   # look for "table inet netavark"
+   ```
+
+6. Update cleanup habits: `podman volume prune` now keeps named volumes; use `podman volume prune --all` (try `--dry-run` first).
+
+7. Reinstall Quadlet applications that were installed with `podman quadlet install` on 5.x if you want the new subdirectory layout, then check them:
+
+   ```bash
+   podman quadlet list
+   /usr/libexec/podman/quadlet -user -dryrun   # generator errors now also go to stderr
+   ```
+
+8. If you use `podman machine` on Linux, recreate the VM (`podman machine rm`, then `podman machine init`).
+
+[^ Back to TOC](#m95-table-of-contents)
+
+## Where the Course Covers Each Change {#m95-where-the-course-covers-each-change}
+
+| Change | Module |
+|---|---|
+| Podman 6 baseline check (sqlite, netavark, pasta, cgroups v2), version matrix, `podman system migrate --migrate-db` | [00 Setup](00-setup.md) |
+| Rootless model, pasta as the only rootless helper, `RootlessNetworkCmd` | [01 Containers 101](01-containers-101.md) |
+| `registries.conf` in `/usr/share/containers/` plus drop-ins, v2 syntax, image ID vs digest | [03 Images and Registries](03-images-registries.md) |
+| `podman volume prune --all`, `volume rename` | [05 Storage](05-storage.md) |
+| netavark only, nftables, bridge `isolate=strict`, `--opt isolate=false`, rootless port forwarder | [06 Networking](06-networking.md) |
+| Pods and the infra container (unchanged in Podman 6) | [07 Pods](07-pods.md) |
+| Build-cache pruning (`image prune --build-cache`), build-container cleanup (`system prune --build`), `volume prune` callout | [08 Building Images](08-building-images.md) |
+| `kube play` / `kube generate` naming, 6.1 `livenessProbe` and duplicate `hostPort` rejection, `podman quadlet install --application` | [10 Play Kube](10-play-kube.md) |
+| `podman quadlet install/list/print/rm`, unit types, per-type man pages, subdirectory tracking | [11 Quadlet](11-quadlet.md) |
+| Quadlet generator dry run, nftables instead of iptables | [13 Troubleshooting](13-troubleshooting.md) |
+| `podman auto-update` and `AutoUpdate=` (unchanged in Podman 6) | [14 Auto-updates](14-autoupdate.md) |
+
+[^ Back to TOC](#m95-table-of-contents)
+
+## Checkpoint {#m95-checkpoint}
+
+- You can run the `podman info` baseline check and explain each of the four values.
+- You can name the five things Podman 6 removed (cgroups v1, BoltDB, CNI, iptables, slirp4netns).
+- You can explain why a one-line `~/.config/containers/containers.conf` breaks a Podman 6 host, and how a drop-in avoids it.
+- You know which flag restores the old behaviour of `podman volume prune` and of bridge network isolation.
+
+[^ Back to TOC](#m95-table-of-contents)
+
+## Sources {#m95-sources}
+
+- Podman release notes (all versions): https://github.com/containers/podman/blob/main/RELEASE_NOTES.md
+- Podman v6.0.0 release: https://github.com/podman-container-tools/podman/releases/tag/v6.0.0
+- Podman v6.1.0 release: https://github.com/podman-container-tools/podman/releases/tag/v6.1.0
+- Podman 6 configuration file changes (Podman blog, 2026-06-22): https://blog.podman.io/2026/06/podman-6-configuration-file-changes/
+- Netavark releases (2.0 removes iptables and makes isolation strict; 2.1): https://github.com/containers/netavark/releases
+- Man pages on a Podman 6 host: `man podman-systemd.unit` (and `podman-container.unit`, `podman-volume.unit`, ...), `man containers.conf`, `man containers-registries.conf`, `man containers-storage.conf`, `man podman-network-create`, `man podman-quadlet-install`
+
+[^ Back to TOC](#m95-table-of-contents)
+
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -10693,7 +11855,7 @@ podman stop <name>                                  # stop a running container
 podman rm -f <name>                                  # force remove container
 ```
 
-[^ Go to TOC](#cs-podman-cli-table-of-contents)
+[^ Back to TOC](#cs-podman-cli-table-of-contents)
 
 ## Images {#cs-podman-cli-images}
 
@@ -10713,24 +11875,31 @@ podman rmi <image>                                   # remove an image from loca
 podman image prune          # dangling images only; -a removes unused images
 podman system prune         # stopped containers, unused networks, dangling images; not volumes
 podman system prune --volumes  # also unused volumes (data loss)
-podman builder prune        # remove build cache (if supported)
+podman volume prune --dry-run  # list what a volume prune would remove (Podman 6)
+podman volume prune         # unused anonymous volumes only (Podman 6); --all adds named volumes
+podman image prune --build-cache  # also remove RUN --mount=type=cache build caches
 ```
 
-[^ Go to TOC](#cs-podman-cli-table-of-contents)
+> **Changed in Podman 6:** `podman volume prune` no longer removes named volumes unless you pass `--all`. On Podman 5.x it removed every unused volume. See [Appendix 95](../modules/95-podman-6-changes.md).
+
+```bash
+```
+
+[^ Back to TOC](#cs-podman-cli-table-of-contents)
 
 ## Port Publishing {#cs-podman-cli-port-publishing}
 
 ```bash
-podman run -d -p 10120:80 <image>                 # all interfaces
-podman run -d -p 127.0.0.1:10120:80 <image>       # loopback only
-podman run -d -p 10120:80 -p 10128:443 <image>    # multiple ports
-podman run -d -p 10124:53/udp <image>             # UDP port
-podman run -d -p 80 <image>                       # random host port
+podman run -d -p 127.0.0.1:10120:80 <image>       # loopback only (course default)
+podman run -d -p 10120:80 <image>                 # all interfaces: reachable from the LAN
+podman run -d -p 127.0.0.1:10120:80 -p 127.0.0.1:10128:443 <image>  # multiple ports
+podman run -d -p 127.0.0.1:10124:53/udp <image>   # UDP port
+podman run -d -p 127.0.0.1::80 <image>            # random host port (outside 10120-10128)
 podman port <name>                                # show active port mappings
 podman inspect <name> --format '{{json .NetworkSettings.Ports}}'  # show raw port mapping JSON
 ```
 
-[^ Go to TOC](#cs-podman-cli-table-of-contents)
+[^ Back to TOC](#cs-podman-cli-table-of-contents)
 
 ## Networks {#cs-podman-cli-networks}
 
@@ -10739,12 +11908,16 @@ podman inspect <name> --format '{{json .NetworkSettings.Ports}}'  # show raw por
 podman network create <net>                                 # create a user-defined network
 podman network create --internal <net>                          # no outbound access
 podman network create --subnet 172.28.0.0/24 --gateway 172.28.0.1 <net>  # create a network
+podman network create --opt isolate=false <net>             # allow traffic to other non-isolated networks (Podman 5.x behaviour)
 podman network ls                                          # list networks
 podman network inspect <net>                               # show network details
 podman network rm <net>                                    # remove the network
+podman network rm -i <net>                                 # no error if it is already gone (6.1+)
+podman network rm -f <net>                                 # also remove containers using it
 
 # Connect / disconnect a running container
 podman network connect <net> <name>                         # attach an existing container
+podman network connect --alias <alias> <net> <name>         # attach with a DNS alias on that network
 podman network disconnect <net> <name>                      # detach an existing container
 
 # Which networks is a container on?
@@ -10766,7 +11939,7 @@ podman run --rm --network <net> docker.io/library/alpine:latest sh -lc 'getent h
 podman ps -q | xargs -I{} podman inspect {} --format '{{.Name}}: {{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}'  # list containers
 ```
 
-[^ Go to TOC](#cs-podman-cli-table-of-contents)
+[^ Back to TOC](#cs-podman-cli-table-of-contents)
 
 ## Volumes {#cs-podman-cli-volumes}
 
@@ -10774,31 +11947,39 @@ podman ps -q | xargs -I{} podman inspect {} --format '{{.Name}}: {{range .Networ
 podman volume create <vol>  # create a volume
 podman volume ls  # list volumes
 podman volume inspect <vol>  # inspect a volume
+podman volume rename <old> <new>  # rename an unused volume (6.1+)
+podman volume rm <vol>  # remove a volume and its data
 ```
 
-[^ Go to TOC](#cs-podman-cli-table-of-contents)
+[^ Back to TOC](#cs-podman-cli-table-of-contents)
 
 ## Pods {#cs-podman-cli-pods}
 
 ```bash
-podman pod create --name <pod> -p 10120:80  # create a pod
+podman pod create --name <pod> -p 127.0.0.1:10120:80  # create a pod (ports go on the pod)
 podman pod ps  # list pods
+podman ps -a --pod  # containers with their pod, including the infra container
+podman kube generate <pod> > pod.yaml  # export as Kubernetes YAML (old name: generate kube)
+podman kube play pod.yaml  # create from Kubernetes YAML (old name: play kube)
 podman pod rm -f <pod>                               # stop and remove pod + containers
 ```
 
-[^ Go to TOC](#cs-podman-cli-table-of-contents)
+[^ Back to TOC](#cs-podman-cli-table-of-contents)
 
 ## Secrets {#cs-podman-cli-secrets}
 
 ```bash
 podman secret create <name> -  # create a secret
 podman secret ls  # list secrets
-podman run --secret <name> <image>  # run a container
+podman run --secret <name> <image>  # mounted at /run/secrets/<name>, mode 0444
+podman secret rm -i <name>  # remove; -i ignores a missing secret
 ```
 
-[^ Go to TOC](#cs-podman-cli-table-of-contents)
+[^ Back to TOC](#cs-podman-cli-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -10820,42 +12001,56 @@ podman run --secret <name> <image>  # run a container
 
 ## Files {#cs-quadlet-files}
 
-Put Quadlet files in `~/.config/containers/systemd/`.
+Rootless Quadlet files live in `~/.config/containers/systemd/` (or a subdirectory of it). `podman quadlet install` puts them there for you.
 
-| Extension | Becomes |
-|---|---|
-| `name.container` | `name.service` |
-| `name.pod` | `name-pod.service` |
-| `name.kube` | `name.service` |
-| `name.image` | `name.service` (pull) |
-| `name.network` | `name-network.service` |
-| `name.volume` | `name-volume.service` |
+| Extension | Becomes | Man page (Podman 6) |
+|---|---|---|
+| `name.container` | `name.service` | `podman-container.unit(5)` |
+| `name.pod` | `name-pod.service` | `podman-pod.unit(5)` |
+| `name.kube` | `name.service` | `podman-kube.unit(5)` |
+| `name.image` | `name-image.service` (pull) | `podman-image.unit(5)` |
+| `name.build` | `name-build.service` (build) | `podman-build.unit(5)` |
+| `name.network` | `name-network.service` | `podman-network.unit(5)` |
+| `name.volume` | `name-volume.service` | `podman-volume.unit(5)` |
+| `name.artifact` | `name-artifact.service` (5.7+) | `podman-systemd.unit(5)` |
 
-[^ Go to TOC](#cs-quadlet-table-of-contents)
+Common keys (`[Unit]`, `[Service]`, `[Install]`, drop-ins) stay in `podman-systemd.unit(5)`. On Podman 5.x everything is in `podman-systemd.unit(5)`. See [Appendix 95](../modules/95-podman-6-changes.md).
+
+[^ Back to TOC](#cs-quadlet-table-of-contents)
 
 ## Generated unit names {#cs-quadlet-generated-unit-names}
 
-`systemctl --user status` uses the generated name, not the filename stem for networks and volumes:
+`systemctl --user status` uses the generated name. Only `.container` and `.kube` keep the plain stem:
 
 ```bash
-systemctl --user status hello-nginx.service
-systemctl --user status capnet-network.service
-systemctl --user status mariadb-data-volume.service
+systemctl --user status hello-nginx.service          # hello-nginx.container
+systemctl --user status capnet-network.service       # capnet.network
+systemctl --user status mariadb-data-volume.service  # mariadb-data.volume
+systemctl --user status webpod.service               # webpod.kube
 ```
 
-[^ Go to TOC](#cs-quadlet-table-of-contents)
+[^ Back to TOC](#cs-quadlet-table-of-contents)
 
 ## Workflow {#cs-quadlet-workflow}
 
 ```bash
-systemctl --user daemon-reload
+podman quadlet install <file>.container        # copy into ~/.config/containers/systemd/ + daemon-reload
+podman quadlet install --replace <file>.container   # overwrite an installed copy
+podman quadlet install --application app a.kube a.yaml   # several files as one app (subdirectory app/)
+podman quadlet list                            # NAME, UNIT NAME, PATH, STATUS, APPLICATION
+podman quadlet print <name>.container          # show the installed file
+podman quadlet rm <name>.container             # remove it + daemon-reload
+podman quadlet rm --recursive app              # remove a whole application
+
 systemctl --user start <name>.service
 systemctl --user status <name>.service
 journalctl --user -u <name>.service -n 100 --no-pager
-/usr/lib/systemd/system-generators/podman-system-generator --user --dryrun
+/usr/lib/systemd/user-generators/podman-user-generator --dryrun   # what systemd will see
 ```
 
-[^ Go to TOC](#cs-quadlet-table-of-contents)
+`podman quadlet` needs Podman 5.6 or later. On older versions, `cp` the files to `~/.config/containers/systemd/` and run `systemctl --user daemon-reload`.
+
+[^ Back to TOC](#cs-quadlet-table-of-contents)
 
 ## Boot Start {#cs-quadlet-boot-start}
 
@@ -10873,7 +12068,7 @@ systemctl --user daemon-reload
 
 `Restart=unless-stopped` is not a systemd value. Use `Restart=on-failure` or `Restart=always`.
 
-[^ Go to TOC](#cs-quadlet-table-of-contents)
+[^ Back to TOC](#cs-quadlet-table-of-contents)
 
 ## Keys you will type {#cs-quadlet-keys-you-will-type}
 
@@ -10887,12 +12082,15 @@ systemctl --user daemon-reload
 | `DropCapability=ALL` | `--cap-drop=ALL` (`CapDrop=` is rejected) |
 | `AddCapability=` | `--cap-add` |
 | `NoNewPrivileges=true` | block setuid escalation |
-| `Notify=healthy` | systemd stays `starting` until the healthcheck passes |
+| `Notify=healthy` | the unit stays `activating` until the first healthcheck passes |
+| `HealthOnFailure=kill` | kill the container when it turns unhealthy, so `Restart=` acts |
 | `AutoUpdate=registry` | label for `podman auto-update` |
 
-[^ Go to TOC](#cs-quadlet-table-of-contents)
+[^ Back to TOC](#cs-quadlet-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -10916,7 +12114,7 @@ systemctl --user daemon-reload
 
 Rootless Podman runs as your user and uses user namespaces.
 
-[^ Go to TOC](#cs-rootless-table-of-contents)
+[^ Back to TOC](#cs-rootless-table-of-contents)
 
 ## Useful Checks {#cs-rootless-useful-checks}
 
@@ -10925,10 +12123,12 @@ podman info  # show Podman host configuration
 grep "^$USER:" /etc/subuid /etc/subgid  # filter output
 podman unshare id  # run a command inside the user namespace
 podman unshare cat /proc/self/uid_map  # container UID 0 is your UID; UID 1 is the start of the subuid range
-podman info --format '{{.Host.RootlessNetworkCmd}}'  # pasta on Podman 5
+podman info --format '{{.Host.RootlessNetworkCmd}}'  # pasta (the only option on Podman 6)
+podman info --format '{{.Host.RootlessPortForwarder}}'  # rootlessport by default (Podman 6 only)
+podman info --format '{{.Host.DatabaseBackend}} {{.Host.CgroupsVersion}}'  # sqlite v2 on Podman 6
 ```
 
-[^ Go to TOC](#cs-rootless-table-of-contents)
+[^ Back to TOC](#cs-rootless-table-of-contents)
 
 ## Common Paths {#cs-rootless-common-paths}
 
@@ -10937,7 +12137,7 @@ podman info --format '{{.Host.RootlessNetworkCmd}}'  # pasta on Podman 5
 - default registry auth (lost on reboot): `${XDG_RUNTIME_DIR}/containers/auth.json`
 - auth that survives reboot: `podman login --authfile "$HOME/.config/containers/auth.json"`
 
-[^ Go to TOC](#cs-rootless-table-of-contents)
+[^ Back to TOC](#cs-rootless-table-of-contents)
 
 ## Boot Start for systemd User Services {#cs-rootless-boot-start-for-systemd-user-services}
 
@@ -10945,16 +12145,20 @@ podman info --format '{{.Host.RootlessNetworkCmd}}'  # pasta on Podman 5
 sudo loginctl enable-linger "$USER"  # allow user services to start at boot
 ```
 
-[^ Go to TOC](#cs-rootless-table-of-contents)
+[^ Back to TOC](#cs-rootless-table-of-contents)
 
 ## Gotchas {#cs-rootless-gotchas}
 
 - Host ports below 1024 fail for a rootless user. Publish a high port.
+- A container started without `--network` gets its own pasta network stack: no container DNS, no access to other containers except through published ports. Use a user-defined network for multi-container apps.
+- On Podman 6, user-defined bridge networks cannot reach each other, even by IP (`isolate=strict`). See [Appendix 95](../modules/95-podman-6-changes.md).
 - `:Z` on a bind mount is private to one container. `podman unshare` shows ownership from the container's user namespace.
 
-[^ Go to TOC](#cs-rootless-table-of-contents)
+[^ Back to TOC](#cs-rootless-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -10981,7 +12185,7 @@ sudo loginctl enable-linger "$USER"  # allow user services to start at boot
 - pin images by digest in production
 - do not use `--privileged`
 
-[^ Go to TOC](#cs-security-table-of-contents)
+[^ Back to TOC](#cs-security-table-of-contents)
 
 ## Hardening Flags (Examples) {#cs-security-hardening-flags-examples}
 
@@ -10997,7 +12201,13 @@ podman run \
 
 Add `--cap-add=NET_BIND_SERVICE` only when the process binds a port below 1024. Publishing `-p 10120:80` still means the process inside binds port 80.
 
-[^ Go to TOC](#cs-security-table-of-contents)
+Images whose entrypoint drops privileges need more. The official `nginx` image with `--cap-drop=ALL` exits with `chown(...) failed (1: Operation not permitted)`; it needs `--cap-add=NET_BIND_SERVICE,CHOWN,SETUID,SETGID`. Prefer an image built to run unprivileged, for example `docker.io/nginxinc/nginx-unprivileged:stable` (port 8080, runs as UID 101), which works with `--cap-drop=ALL` and only `--tmpfs /tmp`.
+
+Test that a capability is really gone with a change the process cannot make: `chown 1:1 /tmp` fails without `CHOWN`. `chown 0 /tmp` succeeds anyway because it changes nothing.
+
+Podman has no built-in vulnerability scanner (`podman image scan` does not exist). Run a scanner such as Trivy or Grype in a container.
+
+[^ Back to TOC](#cs-security-table-of-contents)
 
 ## Quadlet keys {#cs-security-quadlet-keys}
 
@@ -11012,7 +12222,7 @@ SecurityLabelDisable=false
 
 `CapDrop=` is not a Quadlet key. `SecurityLabelDisable=false` keeps SELinux on. `NoNewPrivileges=true` is the setuid control. `Notify=healthy` is what lets auto-update roll back a failed start.
 
-[^ Go to TOC](#cs-security-table-of-contents)
+[^ Back to TOC](#cs-security-table-of-contents)
 
 ## SELinux (Fedora/RHEL) {#cs-security-selinux-fedorarhel}
 
@@ -11021,9 +12231,11 @@ SecurityLabelDisable=false
 - `:Z` relabels the whole tree. Never use it on `$HOME` or `/`.
 - Audit denials: `sudo ausearch -m avc -ts recent` (the audit log is not readable rootless).
 
-[^ Go to TOC](#cs-security-table-of-contents)
+[^ Back to TOC](#cs-security-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -11056,7 +12268,7 @@ podman inspect <name> --format '{{.State.Status}} {{.State.ExitCode}}'
 journalctl --user -u <service>.service -n 100 --no-pager
 ```
 
-[^ Go to TOC](#cs-troubleshooting-table-of-contents)
+[^ Back to TOC](#cs-troubleshooting-table-of-contents)
 
 ## Exit codes {#cs-troubleshooting-exit-codes}
 
@@ -11069,9 +12281,9 @@ journalctl --user -u <service>.service -n 100 --no-pager
 | 137 | SIGKILL, often OOM |
 | 143 | SIGTERM (`podman stop`) |
 
-A port conflict fails in the `podman run` client. There is no container to `podman logs`.
+A rootless port conflict makes `podman run` exit 126 (`pasta failed ... Address already in use`) and leaves the container in **Created** state with empty logs. Remove it (`podman rm -f <name>`) or retry with `--replace`, or the next `podman run --name <name>` fails with exit 125 because the name is taken.
 
-[^ Go to TOC](#cs-troubleshooting-table-of-contents)
+[^ Back to TOC](#cs-troubleshooting-table-of-contents)
 
 ## Symptom to fix {#cs-troubleshooting-symptom-to-fix}
 
@@ -11079,28 +12291,34 @@ A port conflict fails in the `podman run` client. There is no container to `podm
 |---|---|---|
 | container exits immediately, code 127 | `podman inspect` command / Args | override the command; do not rebuild the image |
 | name does not resolve | default `podman` network | user-defined network (DNS is off on the default network) |
-| published port, curl fails | `HostIp` in inspect | `127.0.0.1` binds are local-only; firewalld: `firewall-cmd --list-all` |
+| published port, curl fails | `HostIp` in inspect; `podman unshare --rootless-netns nft list ruleset` (bridge networks) | `127.0.0.1` binds are local-only; firewalld: `firewall-cmd --list-all` |
+| containers on two networks cannot talk | `podman inspect <name> --format '{{json .NetworkSettings.Networks}}'` | Podman 6 isolates bridge networks (`isolate=strict`): put both on one network or `podman network connect` |
 | permission denied on a bind mount | `sudo ausearch -m avc -ts recent` | `:Z` or `:z`. `:Z` relabels the whole tree |
 | data gone after `podman rm` | writable layer | named volume. Anonymous volumes survive `rm` and go away with `rm -v` |
-| Quadlet unit missing | generator dry-run | file under `~/.config/containers/systemd/`, then `daemon-reload` |
+| Quadlet unit missing | generator dry-run, `podman quadlet list` | `podman quadlet install <file>` (or copy to `~/.config/containers/systemd/` and `daemon-reload`) |
 | service not up at boot | `Linger=` | `loginctl enable-linger` and `WantedBy=default.target`. Do not `systemctl enable` a Quadlet unit |
 
-[^ Go to TOC](#cs-troubleshooting-table-of-contents)
+[^ Back to TOC](#cs-troubleshooting-table-of-contents)
 
 ## Quadlet {#cs-troubleshooting-quadlet}
 
 ```bash
-/usr/lib/systemd/system-generators/podman-system-generator --user --dryrun
+/usr/lib/systemd/user-generators/podman-user-generator --dryrun   # errors name the file and key
+podman quadlet list
 systemctl --user daemon-reload
 systemctl --user status <name>.service
 journalctl --user -u <name>.service -n 200 --no-pager
 ```
 
-Network and volume units are `<name>-network.service` and `<name>-volume.service`.
+Service names: `x.container` and `x.kube` -> `x.service`; `x.pod` -> `x-pod.service`; `x.network`, `x.volume`, `x.image`, `x.build`, `x.artifact` -> `x-network.service`, `x-volume.service`, `x-image.service`, `x-build.service`, `x-artifact.service`.
 
-[^ Go to TOC](#cs-troubleshooting-table-of-contents)
+In Podman 6 the generator also prints errors to stderr (6.1). See [Appendix 95](../modules/95-podman-6-changes.md).
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+[^ Back to TOC](#cs-troubleshooting-table-of-contents)
+
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -11131,17 +12349,17 @@ Module checkpoints are ungraded self-checks. Sit **Exam A** after Module 10. Sit
 
 Each exam is 20 points. A pass is 14. An A+ is 18 or higher, with every item that says "required" present. Partial credit is allowed on a required item only when the runbook shows the command and the observed result.
 
-[^ Go to TOC](#assess-table-of-contents)
+[^ Back to TOC](#assess-table-of-contents)
 
 ## Module Checkpoints {#assess-module-checkpoints}
 
 Each module ends with a checkpoint. Treat it as "must be able to do without notes". Checkpoints are not graded and are not copied into this file.
 
-[^ Go to TOC](#assess-table-of-contents)
+[^ Back to TOC](#assess-table-of-contents)
 
 ## Practical Exam A (Mid-Course) {#assess-practical-exam-a-mid-course}
 
-Sit this after Module 10. It uses `podman ps -a`, `podman logs`, and `podman inspect` from Module 02, plus the rule that a fix does not require a new image. Module 13 Drill 1 is the case where `podman run` fails before a container exists. This exam is not that case.
+Sit this after Module 10. It uses `podman ps -a`, `podman logs`, and `podman inspect` from Module 02, plus the rule that a fix does not require a new image. Module 13 Drill 1 is a different case: there `podman run` fails to start the container (port in use), so it stays in Created state with empty logs. In this exam the container starts and then exits, so its logs explain why.
 
 Scenario:
 
@@ -11162,7 +12380,7 @@ Requirements:
 | 4 | One change that makes the container stay up, without `podman build` |
 | 4 | No secret value printed in the runbook or the terminal transcript |
 
-[^ Go to TOC](#assess-table-of-contents)
+[^ Back to TOC](#assess-table-of-contents)
 
 ## Practical Exam B (Final) {#assess-practical-exam-b-final}
 
@@ -11191,9 +12409,11 @@ Requirements:
 | 4 | A logical backup restores onto a clean volume, and a query shows the restored rows |
 | 4 | `podman image inspect --format '{{.Digest}}'` is recorded before the change, the unit is pinned with `@sha256:<hex>` once, and rollback returns to that digest |
 
-[^ Go to TOC](#assess-table-of-contents)
+[^ Back to TOC](#assess-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -11218,31 +12438,37 @@ Requirements:
 - tag: a movable name that points to an image (example: `:latest`)
 - digest: a content-addressed identifier for an image (example: `@sha256:...`)
 - rootless: running Podman as a normal user using user namespaces
-- Quadlet: systemd integration that generates service units from `.container`, `.pod`, `.kube`, `.image`, `.volume`, and `.network` files
+- Quadlet: systemd integration that generates service units from `.container`, `.pod`, `.kube`, `.image`, `.build`, `.volume`, `.network` and `.artifact` files
+- `.build`: Quadlet unit that builds an image from a `Containerfile` (`podman build`); a `.container` can use it with `Image=<name>.build`
+- `.artifact`: Quadlet unit (Podman 5.7+) that pulls an OCI artifact, such as a model or config bundle, so containers can mount it
+- `podman quadlet`: command group (Podman 5.6+) that installs, lists, prints and removes Quadlet units: `podman quadlet install|list|print|rm`
 - pod: a group of containers that share a network namespace (and usually localhost). Quadlet `.pod` files describe one
 - Secret=: Quadlet key that mounts a Podman secret as a file (default `/run/secrets/<name>`), not as an environment variable
 - SELinux: a Linux MAC system; on Fedora/RHEL it can affect mounts and container permissions
 - namespace: a Linux kernel isolation feature; containers commonly use PID, mount, and network namespaces
-- cgroups v2: the kernel resource-control mechanism used for CPU/memory limits and systemd integration
+- cgroups v2: the kernel resource-control mechanism used for CPU/memory limits and systemd integration. Podman 6 requires it; cgroups v1 support was removed
 - user namespace: a namespace that remaps UIDs/GIDs; enables rootless containers to have "root" inside without host root
 - subuid/subgid: per-user UID/GID ranges used for user namespace mappings (rootless)
 - writable layer: the per-container filesystem layer on top of the image; it is not durable persistence
 - volume: Podman-managed persistent storage intended for stateful data
 - tmpfs: an in-memory filesystem. Used for scratch paths and for secret files that must not hit the writable layer
 - bind mount: a host path mounted into a container; often used for config and source code
-- network (user-defined): a named bridge network with DNS enabled for container name resolution
+- network (user-defined): a named bridge network with DNS enabled for container name resolution. On Podman 6 it is isolated from other bridge networks by default (`isolate=strict`)
 - aardvark-dns: Podman’s embedded DNS service for user-defined networks
-- netavark: Podman’s networking stack used to configure networks and DNS (modern Podman)
-- slirp4netns: the previous default rootless network helper. Still used when `default_rootless_network_cmd` is set to it
-- pasta: the Podman 5 / RHEL 10 default rootless network helper. It connects the rootless network namespace to the host. Check with `podman info --format '{{.Host.RootlessNetworkCmd}}'`
+- netavark: Podman’s network backend; it creates bridges and nftables rules. The only backend in Podman 6 (CNI was removed)
+- slirp4netns: the rootless network helper Podman used by default before 5.0. Removed in Podman 6
+- pasta: the rootless network helper, default since Podman 5.0 and the only option in Podman 6. A container started without `--network` gets its own pasta network stack; bridge networks use pasta to reach the host. Check with `podman info --format '{{.Host.RootlessNetworkCmd}}'`
+- rootlessport: the user-space proxy that publishes ports for rootless containers on bridge networks (the default `rootless_port_forwarder`)
 - healthcheck: an image or runtime-defined command that reports container health. With Quadlet `Notify=healthy`, a failed healthcheck fails the systemd start so auto-update can roll back
 - AutoUpdate: Quadlet key (`AutoUpdate=registry` or `local`) that labels a container for `podman auto-update`. A digest-pinned `Image=` has nothing to move
 - seccomp: syscall filter. Podman's default profile denies by default and allows a few hundred common syscalls
 - linger: systemd feature that allows user services to run at boot without an interactive login
 
-[^ Go to TOC](#glossary-table-of-contents)
+[^ Back to TOC](#glossary-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 \newpage
 
@@ -11272,7 +12498,7 @@ Rootless users typically cannot bind ports below 1024.
 
 Fix options:
 
-- Use a high port (recommended for labs): `-p 10120:80`
+- Use a high port (recommended for labs): `-p 127.0.0.1:10120:80`
 - If you own the system, lower the unprivileged port start:
 
 ```bash
@@ -11281,11 +12507,13 @@ sudo sysctl -w net.ipv4.ip_unprivileged_port_start=80  # allow low ports for roo
 
 See: `modules/06-networking.md`
 
-[^ Go to TOC](#faq-table-of-contents)
+[^ Back to TOC](#faq-table-of-contents)
 
 ## Container name DNS does not work {#faq-container-name-dns-does-not-work}
 
-Container DNS names work on user-defined networks (DNS enabled), not on the default network.
+Container DNS names work on user-defined networks (DNS enabled). They do not work for rootless containers started without `--network` (each gets its own pasta network stack) or on the built-in `podman` network (DNS disabled).
+
+On Podman 6, containers on two **different** user-defined networks cannot reach each other at all, not even by IP: bridge networks are isolated by default (`isolate=strict`). Put both containers on one network, or connect one of them to both. See [Appendix 95](modules/95-podman-6-changes.md).
 
 Fix:
 
@@ -11296,7 +12524,7 @@ podman run --network appnet ...  # run a container
 
 See: `modules/06-networking.md`
 
-[^ Go to TOC](#faq-table-of-contents)
+[^ Back to TOC](#faq-table-of-contents)
 
 ## SELinux: bind mounts fail with permission denied (Fedora/RHEL) {#faq-selinux-bind-mounts-fail-with-permission-denied-fedorarhel}
 
@@ -11309,7 +12537,7 @@ Fix patterns:
 
 See: `modules/05-storage.md`
 
-[^ Go to TOC](#faq-table-of-contents)
+[^ Back to TOC](#faq-table-of-contents)
 
 ## Local registry lab fails with TLS/HTTPS errors {#faq-local-registry-lab-fails-with-tlshttps-errors}
 
@@ -11323,7 +12551,7 @@ podman push --tls-verify=false localhost:10128/alpine:course  # push an image to
 
 See: `modules/03-images-registries.md`
 
-[^ Go to TOC](#faq-table-of-contents)
+[^ Back to TOC](#faq-table-of-contents)
 
 ## HEALTHCHECK missing after build {#faq-healthcheck-missing-after-build}
 
@@ -11341,7 +12569,7 @@ podman build --format docker -t localhost/myapp:1 .  # build an image
 
 See: `modules/08-building-images.md`, `examples/build/hello-bun/README.md`
 
-[^ Go to TOC](#faq-table-of-contents)
+[^ Back to TOC](#faq-table-of-contents)
 
 ## `exec format error` {#faq-exec-format-error}
 
@@ -11354,7 +12582,7 @@ Fix:
 
 See: `modules/08-building-images.md`, `examples/build/hello-go/README.md`
 
-[^ Go to TOC](#faq-table-of-contents)
+[^ Back to TOC](#faq-table-of-contents)
 
 ## Quadlet service does not exist after adding a file {#faq-quadlet-service-does-not-exist-after-adding-a-file}
 
@@ -11369,7 +12597,9 @@ systemctl --user status <unit>  # show service status
 
 See: `modules/11-quadlet.md`
 
-[^ Go to TOC](#faq-table-of-contents)
+[^ Back to TOC](#faq-table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 

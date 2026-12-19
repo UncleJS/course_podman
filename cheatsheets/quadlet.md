@@ -15,42 +15,56 @@
 
 ## Files
 
-Put Quadlet files in `~/.config/containers/systemd/`.
+Rootless Quadlet files live in `~/.config/containers/systemd/` (or a subdirectory of it). `podman quadlet install` puts them there for you.
 
-| Extension | Becomes |
-|---|---|
-| `name.container` | `name.service` |
-| `name.pod` | `name-pod.service` |
-| `name.kube` | `name.service` |
-| `name.image` | `name.service` (pull) |
-| `name.network` | `name-network.service` |
-| `name.volume` | `name-volume.service` |
+| Extension | Becomes | Man page (Podman 6) |
+|---|---|---|
+| `name.container` | `name.service` | `podman-container.unit(5)` |
+| `name.pod` | `name-pod.service` | `podman-pod.unit(5)` |
+| `name.kube` | `name.service` | `podman-kube.unit(5)` |
+| `name.image` | `name-image.service` (pull) | `podman-image.unit(5)` |
+| `name.build` | `name-build.service` (build) | `podman-build.unit(5)` |
+| `name.network` | `name-network.service` | `podman-network.unit(5)` |
+| `name.volume` | `name-volume.service` | `podman-volume.unit(5)` |
+| `name.artifact` | `name-artifact.service` (5.7+) | `podman-systemd.unit(5)` |
 
-[↑ Go to TOC](#table-of-contents)
+Common keys (`[Unit]`, `[Service]`, `[Install]`, drop-ins) stay in `podman-systemd.unit(5)`. On Podman 5.x everything is in `podman-systemd.unit(5)`. See [Appendix 95](../modules/95-podman-6-changes.md).
+
+[↑ Back to TOC](#table-of-contents)
 
 ## Generated unit names
 
-`systemctl --user status` uses the generated name, not the filename stem for networks and volumes:
+`systemctl --user status` uses the generated name. Only `.container` and `.kube` keep the plain stem:
 
 ```bash
-systemctl --user status hello-nginx.service
-systemctl --user status capnet-network.service
-systemctl --user status mariadb-data-volume.service
+systemctl --user status hello-nginx.service          # hello-nginx.container
+systemctl --user status capnet-network.service       # capnet.network
+systemctl --user status mariadb-data-volume.service  # mariadb-data.volume
+systemctl --user status webpod.service               # webpod.kube
 ```
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Workflow
 
 ```bash
-systemctl --user daemon-reload
+podman quadlet install <file>.container        # copy into ~/.config/containers/systemd/ + daemon-reload
+podman quadlet install --replace <file>.container   # overwrite an installed copy
+podman quadlet install --application app a.kube a.yaml   # several files as one app (subdirectory app/)
+podman quadlet list                            # NAME, UNIT NAME, PATH, STATUS, APPLICATION
+podman quadlet print <name>.container          # show the installed file
+podman quadlet rm <name>.container             # remove it + daemon-reload
+podman quadlet rm --recursive app              # remove a whole application
+
 systemctl --user start <name>.service
 systemctl --user status <name>.service
 journalctl --user -u <name>.service -n 100 --no-pager
-/usr/lib/systemd/system-generators/podman-system-generator --user --dryrun
+/usr/lib/systemd/user-generators/podman-user-generator --dryrun   # what systemd will see
 ```
 
-[↑ Go to TOC](#table-of-contents)
+`podman quadlet` needs Podman 5.6 or later. On older versions, `cp` the files to `~/.config/containers/systemd/` and run `systemctl --user daemon-reload`.
+
+[↑ Back to TOC](#table-of-contents)
 
 ## Boot Start
 
@@ -68,7 +82,7 @@ systemctl --user daemon-reload
 
 `Restart=unless-stopped` is not a systemd value. Use `Restart=on-failure` or `Restart=always`.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Keys you will type
 
@@ -82,9 +96,12 @@ systemctl --user daemon-reload
 | `DropCapability=ALL` | `--cap-drop=ALL` (`CapDrop=` is rejected) |
 | `AddCapability=` | `--cap-add` |
 | `NoNewPrivileges=true` | block setuid escalation |
-| `Notify=healthy` | systemd stays `starting` until the healthcheck passes |
+| `Notify=healthy` | the unit stays `activating` until the first healthcheck passes |
+| `HealthOnFailure=kill` | kill the container when it turns unhealthy, so `Restart=` acts |
 | `AutoUpdate=registry` | label for `podman auto-update` |
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

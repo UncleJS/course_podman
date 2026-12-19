@@ -27,19 +27,20 @@
 This course targets Fedora/RHEL-like systems with systemd, using rootless Podman.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Learning Goals
 
 - Install Podman and verify basic functionality.
 - Confirm your system supports rootless containers (subuid/subgid).
 - Know where logs and state live for rootless Podman.
-- Confirm cgroups v2 is enabled (required for Quadlet).
+- Confirm cgroups v2 is enabled (required by Podman 6).
+- Confirm Podman uses SQLite, netavark and pasta (the Podman 6 baseline).
 - Set up a lab workspace and a few safety defaults.
 - Enable lingering for boot-safe user services.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Why Fedora/RHEL and Why Rootless
 
@@ -66,9 +67,11 @@ graph TD
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Install
+
+> **One-time admin prerequisite:** installing the Podman package needs `sudo`. Everything after that runs rootless as your own user.
 
 **Fedora:**
 
@@ -98,14 +101,32 @@ rpm -q crun 2>/dev/null || true         # OCI runtime version
 uname -r                                # kernel version
 ```
 
-This course assumes **Podman 5** on RHEL 10 or current Fedora, with cgroups v2 (kernel ≥ 5.2). Podman 4.4 introduced Quadlet, but a 4.4 host still defaults rootless networking to slirp4netns. Podman 5 defaults to pasta. The version table later in this module is feature history, not the course baseline.
+This course assumes **Podman 6.1** on RHEL 10.3 or current Fedora, with cgroups v2. Podman 6 needs cgroups v2, the SQLite database, the netavark network backend and pasta for rootless networking. The older options (cgroups v1, BoltDB, CNI, slirp4netns) were removed in 6.0. The version table later in this module is feature history, not the course baseline.
+
+> **Podman 5.x:** Most labs work unchanged on Podman 5.x. Where a command or its output differs, the module shows the Podman 5.x form in a note like this one. [Appendix 95](95-podman-6-changes.md) lists every difference.
+
+**Pre-flight check.** Run this once before you start, and again before you upgrade an existing host to Podman 6:
+
+```bash
+podman info --format '{{.Host.DatabaseBackend}} {{.Host.NetworkBackend}} {{.Host.RootlessNetworkCmd}} {{.Host.CgroupsVersion}}'
+```
+
+Expected output on Podman 6:
+
+```
+sqlite netavark pasta v2
+```
+
+> **Podman 5.x:** The same command works. If it prints `boltdb`, `cni`, `slirp4netns` or `v1`, fix that before you upgrade: Podman 6 cannot use any of them. Run `podman system migrate --migrate-db` to move a BoltDB database to SQLite (Podman 6 also migrates it automatically on first start).
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## cgroups v2 Check (Required)
 
-**Quadlet requires cgroups v2.** Without it, `systemctl --user daemon-reload` generates units that may fail to enforce resource limits.
+**Podman 6 requires cgroups v2.** Podman 6.0 removed cgroups v1 support, so Podman does not run at all on a v1 host. Quadlet and rootless resource limits need v2 on older Podman versions too.
+
+> **Changed in Podman 6:** cgroups v1 support is gone. See [Appendix 95](95-podman-6-changes.md).
 
 **Check:**
 
@@ -115,10 +136,10 @@ podman info --format '{{.Host.CgroupsVersion}}'  # expected: v2
 
 Expected output: `v2`
 
-If you see `v1`:
-- On RHEL 8 or older kernels, cgroups v2 may not be the default.
-- You can enable it: add `systemd.unified_cgroup_hierarchy=1` to the kernel command line in GRUB and reboot.
-- For this course, upgrading to RHEL 9/10 or Fedora ≥ 31 is the easier path.
+If you see `v1` (only possible on Podman 5.x or older):
+- RHEL 8 boots with cgroups v1 by default. RHEL 9, RHEL 10 and Fedora ≥ 31 use v2.
+- You can enable v2: add `systemd.unified_cgroup_hierarchy=1` to the kernel command line in GRUB and reboot.
+- For this course, upgrading to RHEL 10 or current Fedora is the easier path. Podman 6 will not start on a v1 host.
 
 **Verify at the kernel level:**
 
@@ -127,7 +148,7 @@ stat -fc %T /sys/fs/cgroup  # should print: cgroup2fs
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Rootless Prereqs
 
@@ -146,7 +167,7 @@ Expected output (example):
 /etc/subgid:myuser:100000:65536
 ```
 
-If those are missing, create them (coordinate the range with your admin policy):
+If those are missing, create them (one-time admin prerequisite, uses `sudo`; coordinate the range with your admin policy):
 
 ```bash
 sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 "$USER"  # grant subuid/subgid range
@@ -174,7 +195,7 @@ A typical rootless map looks like this (your UID and subuid start will differ):
 Line 1: container UID 0 is your own UID. Line 2: container UID 1 and up come from `/etc/subuid`. Compare this to the diagram in the next section.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Understanding the User Namespace Setup
 
@@ -207,7 +228,7 @@ The container's `root (uid 0)` is mapped to **your** UID, not to the first subui
 This is why `/etc/subuid` and `/etc/subgid` are security-critical configuration, not just administrative overhead.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## SELinux Quick Check (Fedora/RHEL)
 
@@ -233,7 +254,7 @@ getenforce  # print SELinux mode: Enforcing, Permissive, or Disabled
 - If you must use a bind mount, always add `:Z` (private) or `:z` (shared).
 - Never disable SELinux to fix a container issue.
 
-If you see `permission denied` errors that seem wrong, check for SELinux denials:
+If you see `permission denied` errors that seem wrong, check for SELinux denials (reading the audit log is a one-time admin step and needs `sudo`):
 
 ```bash
 sudo ausearch -m avc -ts recent 2>/dev/null || sudo journalctl -b -t audit -g denied  # audit log is not readable rootless
@@ -242,7 +263,7 @@ sudo ausearch -m avc -ts recent 2>/dev/null || sudo journalctl -b -t audit -g de
 An empty result means no recent AVC denials (or the audit daemon is not recording them). A rootless user cannot read the audit log, so `ausearch` without `sudo` fails even when denials exist.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## First Container
 
@@ -274,7 +295,7 @@ podman info --format '{{.Host.OCIRuntime.Name}}'  # should print: crun
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Where Things Live (Rootless)
 
@@ -286,7 +307,8 @@ Understanding the directory layout helps you debug storage problems and know wha
 | Container runtime files | `/run/user/<uid>/containers/` |
 | Quadlet unit files | `~/.config/containers/systemd/` |
 | Podman secrets store | `~/.local/share/containers/storage/secrets/` |
-| Podman config | `~/.config/containers/` |
+| Podman config (your overrides) | `~/.config/containers/` (prefer drop-ins in `containers.conf.d/`) |
+| Podman default config (vendor) | `/usr/share/containers/` (Podman 6, RHEL 10.3) |
 | Registry auth (default) | `${XDG_RUNTIME_DIR}/containers/auth.json` |
 
 The default auth file lives under `/run` and **does not survive reboot**. For a login that should persist, pass an explicit file:
@@ -310,7 +332,7 @@ podman system df  # show disk usage: images, containers, volumes
 ```
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Create a Course Workspace
 
@@ -330,7 +352,7 @@ COURSE_REPO=~/course_podman   # path to the course git repo
 You'll run most labs from this directory. Keep it tidy — label or prefix experiment containers so you can clean them up easily.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Recommended Shell Safety
 
@@ -354,11 +376,11 @@ set -euo pipefail  # exit on error, unset variable, or pipe failure
 Do not apply `set -e` interactively — it can cause confusing session exits.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Linger — Boot Safety for User Services
 
-Systemd user sessions normally only run while a user is logged in. For a server that should run containers at boot (before login), enable **lingering**:
+Systemd user sessions normally only run while a user is logged in. For a server that should run containers at boot (before login), enable **lingering** (one-time admin prerequisite, needs `sudo`):
 
 ```bash
 sudo loginctl enable-linger "$USER"  # allow user services to start at boot, without login
@@ -376,21 +398,26 @@ With linger: your Quadlet services start at boot, before any login.
 This is a one-time setup per user on each machine.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Version Matrix and Compatibility Notes
 
-Different RHEL/Fedora versions shipped these features at different Podman releases. This table is **history**. This course assumes Podman 5, where all of them are present and rootless networking defaults to pasta:
+Different RHEL/Fedora versions shipped these features at different Podman releases. This table is **history**. This course assumes Podman 6.1, where all of them are present, pasta is the only rootless network helper, and netavark is the only network backend:
 
 | Feature | Minimum Podman version |
 |---|---|
 | Quadlet (`.container` units) | 4.4 |
 | `podman secret` | 3.1 |
-| `podman play kube` | 3.0 |
+| `podman play kube` (renamed `podman kube play` in 4.3; the old name still works) | 3.0 |
 | `podman auto-update` | 3.2 |
 | `podman pod` | 1.0 |
 | Build secrets (`--secret`) | 3.0 (via Buildah) |
 | Health checks in Quadlet | 4.5 |
+| pasta as the default rootless network helper | 5.0 |
+| `podman quadlet install/list/print/rm` | 5.6 |
+| Quadlet `.artifact` units | 5.7 |
+| cgroups v2, SQLite, netavark and pasta required (v1, BoltDB, CNI, slirp4netns removed); bridge networks isolated by default; config read from `/usr/share/containers` plus drop-ins | 6.0 |
+| `podman volume rename`, `podman network rm --ignore`, Quadlet `ImageVolume=` | 6.1 |
 
 Check your version:
 
@@ -401,13 +428,14 @@ podman --version  # print Podman version
 If a lab step fails unexpectedly, check whether your version supports the feature before debugging further.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Checkpoint
 
 - `podman info` runs without errors.
 - `podman run --rm docker.io/library/alpine:latest uname -a` works rootless.
 - `podman info --format '{{.Host.CgroupsVersion}}'` prints `v2`.
+- The pre-flight check prints `sqlite netavark pasta v2`.
 - `/etc/subuid` and `/etc/subgid` have entries for your user.
 - `podman unshare cat /proc/self/uid_map` shows container UID 0 mapped to your UID.
 - `getenforce` prints `Enforcing` or `Permissive` (not Disabled).
@@ -415,7 +443,7 @@ If a lab step fails unexpectedly, check whether your version supports the featur
 - `loginctl show-user "$USER"` shows `Linger=yes` if this machine should start Quadlet services at boot.
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Quick Quiz
 
@@ -425,16 +453,18 @@ If a lab step fails unexpectedly, check whether your version supports the featur
 
 3) What two things must be true for Quadlet services to start at boot without a login?
 
-4) Why is cgroups v2 required for Quadlet? What breaks with cgroups v1?
+4) Why does Podman 6 refuse to run on a cgroups v1 host? What did cgroups v1 already break on Podman 5 (resource limits, rootless delegation)?
 
 5) Your colleague says "I disabled SELinux so my containers work". What security risk did they introduce?
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ## Further Reading
 
 - Podman install docs: https://podman.io/docs/installation
+- Podman release notes (6.0 and 6.1 breaking changes): https://github.com/containers/podman/blob/main/RELEASE_NOTES.md
+- What changed in Podman 6 for this course: [Appendix 95](95-podman-6-changes.md)
 - Rootless Podman tutorial: https://github.com/containers/podman/blob/main/docs/tutorials/rootless_tutorial.md
 - cgroups v2 (kernel docs): https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html
 - `loginctl` (linger for user services): https://www.freedesktop.org/software/systemd/man/latest/loginctl.html
@@ -442,6 +472,8 @@ If a lab step fails unexpectedly, check whether your version supports the featur
 - `subuid(5)` man page: https://man7.org/linux/man-pages/man5/subuid.5.html
 
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

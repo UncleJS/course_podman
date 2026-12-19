@@ -10,6 +10,9 @@
 - [Learning Goals](#learning-goals)
 - [What Is a Container, Really?](#what-is-a-container-really)
 - [The Three Things To Get Right](#the-three-things-to-get-right)
+  - [1. Image — the immutable template](#1-image--the-immutable-template)
+  - [2. Container — the running (or stopped) instance](#2-container--the-running-or-stopped-instance)
+  - [3. Runtime boundaries](#3-runtime-boundaries)
 - [How `podman run` Works — Step by Step](#how-podman-run-works--step-by-step)
 - [Containers Are Not VMs](#containers-are-not-vms)
 - [Linux Namespaces — The Isolation Mechanism](#linux-namespaces--the-isolation-mechanism)
@@ -36,7 +39,7 @@ By the end of this module you will be able to:
 - Choose rootless Podman by default and explain the tradeoff.
 - Use correct OCI terminology in conversation.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -55,7 +58,7 @@ An image is the read-only recipe: a stack of filesystem layers plus metadata (en
 
 > **Analogy:** An image is a class definition. A container is an object instance. You can spin up a hundred containers from the same image, each with its own writable state, without modifying the image.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -91,7 +94,7 @@ The container runtime (in Podman's case: `crun` by default) sets up:
 
 > **Critical mental model:** The kernel is always shared. A kernel exploit inside a container is a host exploit. Container security is about *reducing blast radius*, not achieving VM-grade isolation.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -127,7 +130,7 @@ sequenceDiagram
 
 If `dockerd` crashes, all Docker containers lose their stdio management. If `podman` exits (which it does immediately after launch), your containers are completely unaffected.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -173,7 +176,7 @@ graph TD
 - Containers start in milliseconds because there is no kernel to boot.
 - Containers are small because they do not need to ship a kernel.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -212,7 +215,7 @@ Container UID 0 is your UID. Container UID 1 is the first subordinate UID from `
 
 > **Why this matters:** Without user namespaces, a container running as root would be running as root on the host too. User namespaces are why rootless Podman is meaningfully more secure than rootful Docker for most workloads.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -243,11 +246,11 @@ flowchart TD
     E --> G
 ```
 
-`--memory 256m` writes `memory.max`. `--cpus 0.5` writes `cpu.max`. Neither flag sets `pids.max`. The default process limit comes from `containers.conf` (`pids_limit`, often 1024) unless you pass `--pids-limit`.
+`--memory 256m` writes `memory.max`. `--cpus 0.5` writes `cpu.max`. Neither flag sets `pids.max`. The default process limit comes from `containers.conf` (`pids_limit`, 2048 by default) unless you pass `--pids-limit`. Check it with `podman run --rm docker.io/library/alpine:latest cat /sys/fs/cgroup/pids.max`.
 
 > **Practical note:** cgroups v2 requires a systemd user session when running rootless. This is why the course targets RHEL 10 / Fedora with `loginctl enable-linger` — it keeps your user session and cgroup hierarchy alive even when you are logged out.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -265,7 +268,7 @@ This is why the course uses `Containerfile` rather than `Dockerfile` — both pr
 
 > **Practical implication:** Any image you build with Podman will run on Kubernetes, containerd, or any other OCI-compliant runtime. The ecosystem is genuinely interoperable at the image and distribution layers.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -277,12 +280,12 @@ graph TD
         RP["podman run (as root)"]
         RP --> RN["Binds ports < 1024 directly"]
         RP --> RM["Mounts host paths without UID remapping"]
-        RP --> RC["Full host cgroup v1/v2 access"]
+        RP --> RC["Full host cgroup v2 access"]
         RP --> RR["Container UID 0 = Host UID 0 (risk)"]
     end
     subgraph "Rootless Podman (your user)"
         LP["podman run (as user)"]
-        LP --> LN["Ports via slirp4netns or pasta"]
+        LP --> LN["Network and ports via pasta<br/>(rootlessport on bridge networks)"]
         LP --> LM["UID remapping via /etc/subuid"]
         LP --> LC["User-scoped cgroup hierarchy"]
         LP --> LR["Container UID 0 = Host unprivileged UID (safer)"]
@@ -299,7 +302,7 @@ graph TD
 
 > **Warning:** Running containers rootful on a multi-user system means a container escape is a root escape. Always question whether you truly need it.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -319,10 +322,10 @@ graph TD
 | **conmon** | Container monitor process — manages stdio and exit detection per container. |
 | **rootless** | Running Podman (and containers) as an unprivileged user, using user namespaces. |
 | **rootful** | Running Podman as root. Required for some advanced networking and capabilities. |
-| **pasta** | Default rootless network helper on Podman 5 / RHEL 10. Connects the rootless network namespace to the host. |
-| **slirp4netns** | Previous default rootless network helper. Still used when `default_rootless_network_cmd` is set to it. |
+| **pasta** | The rootless network helper. Default since Podman 5, and the only one in Podman 6. It gives a container its own network namespace connected to the host's network. |
+| **slirp4netns** | The rootless network helper before pasta. Removed in Podman 6.0; Podman 5.x still accepts it if `default_rootless_network_cmd` selects it. |
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -357,10 +360,20 @@ ip addr show  # show network interfaces on the host
 You will see your real `eth0` or `enpXs0`. Inside a container:
 
 ```bash
-podman run --rm registry.fedoraproject.org/fedora:latest ip addr show  # alpine has no ip; fedora does
+podman run --rm docker.io/library/alpine:latest ip addr show  # BusyBox ip
 ```
 
-The container sees only `lo` (loopback) and `eth0` inside its own network namespace. The `eth0` inside is a virtual ethernet device — not the host's real interface.
+The container has its own network namespace with `lo` and one more interface. With rootless pasta (the default), that interface has the **same name and address as your host's main interface**, for example `enp1s0` with `192.168.1.20/24`. It is not the host's interface: it is a tap device that pasta created inside the container's namespace and copied the host's address onto. Packets from it go through pasta, a user process, to the real host network.
+
+Compare with a container on Podman's `podman` bridge network:
+
+```bash
+podman run --rm --network podman docker.io/library/alpine:latest ip addr show eth0  # veth on the podman bridge
+```
+
+Now the container has `eth0` with a private address such as `10.88.0.2/16`. Module 6 explains both pictures.
+
+> **Changed in Podman 6:** slirp4netns is gone, so pasta is the only rootless default. See [Appendix 95](95-podman-6-changes.md).
 
 **Step 3 — Check hostname isolation (UTS namespace)**
 
@@ -369,7 +382,7 @@ hostname  # show current hostname on the host
 podman run --rm docker.io/library/alpine:latest hostname  # run a container and show its hostname
 ```
 
-The container gets an auto-generated hostname (the container ID prefix) by default.
+The container's hostname is the first 12 characters of its container ID (for example `d9290a3f9e41`), not its name, unless you pass `--hostname`.
 
 **Step 4 — Observe the UID mapping (user namespace)**
 
@@ -393,7 +406,7 @@ You will see it running as your own UID on the host — not as root. This is the
 
 Each `podman run` call set up a fresh set of namespaces. The container got its own PID tree, its own network stack, its own hostname, and a user namespace that remapped root to your unprivileged UID. All of these are kernel features — no special container software was needed beyond the runtime that called `clone()` with the right flags.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -448,7 +461,7 @@ The inode numbers for `net`, `pid`, `mnt`, and `user` will be different — conf
 podman stop ns-demo && podman rm ns-demo  # stop and remove the container
 ```
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -464,7 +477,7 @@ Before moving on, confirm you can answer these without referring to notes:
 - [ ] I know what OCI stands for and why the standard matters for portability.
 - [ ] I have run the host vs container comparison lab and seen namespace isolation with my own eyes.
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -480,7 +493,7 @@ Before moving on, confirm you can answer these without referring to notes:
 
 5. A container is using 512 MB of RAM but you set `--memory 256m`. What does the kernel do?
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
 ---
 
@@ -497,6 +510,8 @@ Before moving on, confirm you can answer these without referring to notes:
 - pasta (network tool): https://passt.top
 - Podman overview docs: https://podman.io/docs
 
-[↑ Go to TOC](#table-of-contents)
+[↑ Back to TOC](#table-of-contents)
 
-© 2026 UncleJS — Licensed under CC BY-NC-SA 4.0
+---
+
+© 2026 UncleJS — Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
